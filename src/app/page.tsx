@@ -1,4 +1,4 @@
-
+"use client";
 const skills = [
   {
     category: "Programming",
@@ -286,18 +286,16 @@ export default function Home() {
 
       {/* FOOTER */}
       <footer className="border-t border-white/10 px-6 py-8">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-sm text-slate-500 md:flex-row">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 md:flex-row">
+        <p className="text-sm text-gray-400">
+           © 2026 NEXUS. All rights reserved.
+        </p>
 
-           <p>
-            &copy; {new Date().getFullYear()} NEXUS. All rights reserved.
-          </p>
-
-          <p>
-            Designed with purpose. Built with technology.
-          </p>
-
-        </div>
-      </footer>
+        <p className="text-sm text-gray-400">
+          Built with curiosity and a passion for technology.
+        </p>
+      </div>
+</footer>
 
     </main>
   );
