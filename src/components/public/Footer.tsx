@@ -1,25 +1,14 @@
 
-import { cacheLife } from "next/cache";
-
-async function getCurrentYear() {
-  "use cache";
-  cacheLife("max");
-
-  return new Date().getFullYear();
-}
-
-export default async function Footer() {
-  const currentYear = await getCurrentYear();
-
+export default function Footer() {
   return (
-    <footer className="border-t border-white/10 px-6 py-8">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 md:flex-row">
+    <footer className="site-border border-t px-6 py-8">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 md:flex-row">
 
-        <p className="text-sm text-gray-400">
-          © {currentYear} NEXUS. All rights reserved.
+        <p className="site-muted text-sm">
+          © 2026 Aurang Zeb. All rights reserved.
         </p>
 
-        <p className="text-sm text-gray-400">
+        <p className="site-muted text-sm">
           Built with curiosity and a passion for technology.
         </p>
 

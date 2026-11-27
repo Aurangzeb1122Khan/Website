@@ -1,29 +1,28 @@
 
 export default function Contact() {
   return (
-    <section id="contact" className="px-6 py-24">
+    <section id="contact" className="px-6 py-20">
       <div className="mx-auto max-w-6xl">
 
-        <p className="mb-3 text-sm font-semibold text-blue-400">
+        <p className="site-accent mb-3 text-sm font-semibold">
           GET IN TOUCH
         </p>
 
-        <h2 className="text-3xl font-bold text-white md:text-4xl">
-          Let@apos s Build Something Meaningful.
+        <h2 className="text-3xl font-bold md:text-4xl">
+          Let's Learn and Build Together.
         </h2>
 
-        <p className="mt-6 max-w-2xl leading-8 text-gray-400">
-          Have an idea, a project, or an opportunity to
-          collaborate? I would be glad to connect, exchange
-          ideas, and explore how we can create something
-          valuable together.
+        <p className="site-muted mt-5 max-w-2xl leading-8">
+          I am interested in internships, collaborative
+          opportunities, and practical projects related to
+          artificial intelligence and software development.
         </p>
 
         <a
-          href="mailto:aurangzebkha313@gmail.com"
-          className="mt-8 inline-block rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
+          href="mailto:aurangzeb.ai.pk@gmail.com"
+          className="mt-8 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
         >
-          Contact Me
+          Email Me
         </a>
 
       </div>
