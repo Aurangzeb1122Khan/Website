@@ -9,7 +9,7 @@ export default function Contact() {
         </p>
 
         <h2 className="text-3xl font-bold md:text-4xl">
-          Let's Learn and Build Together.
+          Lets Learn and Build Together.
         </h2>
 
         <p className="site-muted mt-5 max-w-2xl leading-8">
