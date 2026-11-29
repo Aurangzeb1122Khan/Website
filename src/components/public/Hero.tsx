@@ -5,7 +5,7 @@ export default function Hero() {
       <div className="mx-auto max-w-6xl">
 
         <p className="site-accent mb-5 font-semibold">
-          BS ARTIFICIAL INTELLIGENCE · CLASS OF 2028*
+          BS ARTIFICIAL INTELLIGENCE 
         </p>
 
         <h1 className="max-w-4xl text-5xl font-bold leading-tight md:text-7xl">

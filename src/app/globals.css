@@ -11,6 +11,22 @@
   --accent: #2563eb;
   --accent-soft: #dbeafe;
   --header: rgba(248, 250, 252, 0.92);
+
+  /* DAY 8: LIGHT THEME DESIGN TOKENS */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --shadow-card: 0 8px 30px rgba(15, 23, 42, 0.06);
 }
 
 .dark {
@@ -24,6 +40,9 @@
   --accent: #60a5fa;
   --accent-soft: #172554;
   --header: rgba(2, 6, 23, 0.92);
+
+  /* DAY 8: DARK THEME DESIGN TOKENS */
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.25);
 }
 
 * {
@@ -138,4 +157,84 @@ img {
   body {
     font-size: 15px;
   }
+}
+
+/* ===== DAY 8: NEXUS DESIGN SYSTEM ===== */
+
+/* BUTTON SYSTEM */
+.nexus-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.nexus-btn-primary {
+  background: var(--accent);
+  color: white;
+  border: 1px solid var(--accent);
+}
+
+.nexus-btn-primary:hover {
+  opacity: 0.85;
+  transform: translateY(-2px);
+}
+
+.nexus-btn-secondary {
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+
+.nexus-btn-secondary:hover {
+  border-color: var(--accent);
+}
+
+.nexus-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* CARD SYSTEM */
+.nexus-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.nexus-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+/* TYPOGRAPHY */
+.nexus-heading {
+  color: var(--foreground);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.nexus-description {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.8;
+  max-width: 680px;
+}
+
+.nexus-section {
+  padding-top: 80px;
+  padding-bottom: 80px;
 }
