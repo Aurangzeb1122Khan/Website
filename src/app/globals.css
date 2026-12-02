@@ -238,3 +238,72 @@ img {
   padding-top: 80px;
   padding-bottom: 80px;
 }
+
+/* NEXUS INPUT SYSTEM */
+
+.nexus-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.nexus-input:focus {
+  border-color: var(--accent);
+}
+
+.nexus-input::placeholder {
+  color: var(--muted);
+}
+
+/* NEXUS BADGE SYSTEM */
+
+.nexus-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nexus-badge-success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.nexus-badge-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.nexus-badge-info {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.nexus-badge-default {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.dark .nexus-badge-success {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+.dark .nexus-badge-warning {
+  background: #78350f;
+  color: #fde68a;
+}
+
+.dark .nexus-badge-info {
+  background: #1e3a8a;
+  color: #bfdbfe;
+}
