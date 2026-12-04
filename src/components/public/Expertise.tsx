@@ -1,4 +1,3 @@
-
 const skills = [
   {
     category: "Programming",
@@ -27,12 +26,12 @@ export default function Expertise() {
     <section id="expertise" className="px-6 py-24">
       <div className="mx-auto max-w-6xl">
 
-        <p className="mb-3 text-sm font-semibold text-blue-400">
+        <p className="site-accent mb-3 text-sm font-semibold">
           MY EXPERTISE
         </p>
 
-        <h2 className="text-3xl font-bold text-white">
-          Technologies & Areas of Interest
+        <h2 className="text-3xl font-bold">
+          Technologies &amp; Areas of Interest
         </h2>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -40,9 +39,9 @@ export default function Expertise() {
           {skills.map((skill) => (
             <div
               key={skill.category}
-              className="rounded-xl border border-white/10 bg-white/5 p-6"
+              className="site-card rounded-xl p-6"
             >
-              <h3 className="mb-4 text-xl font-semibold text-white">
+              <h3 className="mb-4 text-xl font-semibold">
                 {skill.category}
               </h3>
 
@@ -50,7 +49,7 @@ export default function Expertise() {
                 {skill.items.map((item) => (
                   <span
                     key={item}
-                    className="rounded-full bg-blue-500/10 px-3 py-2 text-sm text-blue-300"
+                    className="site-tag rounded-full px-3 py-2 text-sm"
                   >
                     {item}
                   </span>

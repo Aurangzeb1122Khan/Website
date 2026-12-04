@@ -255,8 +255,10 @@ img {
   transition: border-color 0.2s ease;
 }
 
-.nexus-input:focus {
+.nexus-input:focus-visible {
   border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .nexus-input::placeholder {

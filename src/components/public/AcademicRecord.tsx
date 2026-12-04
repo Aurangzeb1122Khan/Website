@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -8,6 +7,17 @@ const completed = semesters.filter(
   (semester) => semester.status === "completed"
 );
 
+// Chart geometry (px). Bars and line use the same numbers so they always line up.
+const CHART_HEIGHT = 192;
+const PLOT_HEIGHT = 140;
+const BASELINE = 22;
+const COLUMN_WIDTH = 150;
+const DOT_SIZE = 10;
+
+function plotHeight(gpa: number | null) {
+  return ((gpa ?? 0) / 4) * PLOT_HEIGHT;
+}
+
 export default function AcademicRecord() {
   const [selected, setSelected] = useState("Fall 2024");
 
@@ -15,10 +25,14 @@ export default function AcademicRecord() {
     (semester) => semester.name === selected
   )!;
 
+  const count = completed.length;
+  const columns = { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` };
+
+  // Line points in a viewBox that is COLUMN_WIDTH wide per completed semester.
   const points = completed
     .map((semester, index) => {
-      const x = 75 + index * 150;
-      const y = 170 - ((semester.cumulativeGpa ?? 0) / 4) * 140;
+      const x = COLUMN_WIDTH / 2 + index * COLUMN_WIDTH;
+      const y = CHART_HEIGHT - BASELINE - plotHeight(semester.cumulativeGpa);
       return `${x},${y}`;
     })
     .join(" ");
@@ -54,10 +68,17 @@ export default function AcademicRecord() {
             </span>
           </div>
 
-          <div className="relative h-48">
+          <div
+            role="img"
+            aria-label="Chart of semester GPA as bars and cumulative GPA as a line. The exact values are listed under the chart."
+            className="relative"
+            style={{ height: CHART_HEIGHT }}
+          >
 
-            <div className="absolute inset-x-0 bottom-[22px] grid h-[140px] grid-cols-4 items-end">
-
+            <div
+              className="absolute inset-x-0 grid items-end"
+              style={{ ...columns, bottom: BASELINE, height: PLOT_HEIGHT }}
+            >
               {completed.map((semester) => (
                 <div
                   key={semester.name}
@@ -65,17 +86,14 @@ export default function AcademicRecord() {
                 >
                   <div
                     className="academic-bar w-10 rounded-t-lg"
-                    style={{
-                      height: `${((semester.gpa ?? 0) / 4) * 140}px`,
-                    }}
+                    style={{ height: plotHeight(semester.gpa) }}
                   />
                 </div>
               ))}
-
             </div>
 
             <svg
-              viewBox="0 0 600 192"
+              viewBox={`0 0 ${count * COLUMN_WIDTH} ${CHART_HEIGHT}`}
               preserveAspectRatio="none"
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
@@ -86,27 +104,27 @@ export default function AcademicRecord() {
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
               />
-
-              {completed.map((semester, index) => {
-                const x = 75 + index * 150;
-                const y =
-                  170 - ((semester.cumulativeGpa ?? 0) / 4) * 140;
-
-                return (
-                  <circle
-                    key={semester.name}
-                    cx={x}
-                    cy={y}
-                    r="5"
-                    fill="var(--accent)"
-                  />
-                );
-              })}
             </svg>
+
+            {/* Dots are HTML (not SVG) so they stay perfectly round on any screen width. */}
+            {completed.map((semester, index) => (
+              <span
+                key={semester.name}
+                className="academic-bar pointer-events-none absolute rounded-full"
+                style={{
+                  width: DOT_SIZE,
+                  height: DOT_SIZE,
+                  left: `calc(${((index + 0.5) / count) * 100}% - ${DOT_SIZE / 2}px)`,
+                  bottom:
+                    BASELINE + plotHeight(semester.cumulativeGpa) - DOT_SIZE / 2,
+                }}
+              />
+            ))}
           </div>
 
-          <div className="grid grid-cols-4 gap-2 text-center">
+          <div className="grid gap-2 text-center" style={columns}>
             {completed.map((semester) => (
               <div key={semester.name}>
                 <p className="text-xs font-medium">
@@ -133,6 +151,7 @@ export default function AcademicRecord() {
                 key={semester.name}
                 type="button"
                 onClick={() => setSelected(semester.name)}
+                aria-pressed={selected === semester.name}
                 className={`rounded-lg border px-4 py-3 text-sm transition ${
                   selected === semester.name
                     ? "border-blue-500 bg-blue-600 text-white"

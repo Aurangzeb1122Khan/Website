@@ -24,7 +24,7 @@ export default function Contact() {
           className="mt-8 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
         >
           Email Me
-                  <div className="site-card mt-10 max-w-2xl rounded-2xl p-6">
+          <div className="site-card mt-10 max-w-2xl rounded-2xl p-6">
           <h3 className="mb-5 text-xl font-bold">Send a Message</h3>
           <ContactForm />
         </div>

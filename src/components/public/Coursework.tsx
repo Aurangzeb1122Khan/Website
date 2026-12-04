@@ -38,6 +38,7 @@ export default function Coursework() {
               key={category}
               type="button"
               onClick={() => setSelected(category)}
+              aria-pressed={selected === category}
               className={`rounded-full border px-4 py-2 text-sm ${
                 selected === category
                   ? "border-blue-600 bg-blue-600 text-white"

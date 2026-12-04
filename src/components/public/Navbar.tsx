@@ -7,11 +7,12 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 const navigation = [
   { name: "Home", href: "#home" },
   { name: "About", href: "#about" },
+  { name: "Expertise", href: "#expertise" },
   { name: "Academics", href: "#academic-record" },
   { name: "Coursework", href: "#coursework" },
   { name: "Education", href: "#education" },
-  { name: "Contact", href: "#contact" },
   { name: "Projects", href: "#projects" },
+  { name: "Contact", href: "#contact" },
 ];
 
 export default function Navbar() {
