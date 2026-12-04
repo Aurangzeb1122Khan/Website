@@ -11,6 +11,7 @@ const navigation = [
   { name: "Coursework", href: "#coursework" },
   { name: "Education", href: "#education" },
   { name: "Contact", href: "#contact" },
+  { name: "Projects", href: "#projects" },
 ];
 
 export default function Navbar() {

@@ -126,8 +126,13 @@ body {
 /* Prevent horizontal scrolling */
 html,
 body {
-  width: 100%;
-  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* "clip" hides sideways overflow WITHOUT creating a scroll container,
+   so the sticky header keeps working ("hidden" breaks position: sticky). */
+body {
+  overflow-x: clip;
 }
 
 /* Make images fit their containers */
@@ -146,10 +151,7 @@ img {
     scroll-margin-top: 80px;
   }
 
-  .site-shell {
-    width: 100%;
-    overflow-x: hidden;
-  }
+  
 }
 
 /* Small mobile screens */

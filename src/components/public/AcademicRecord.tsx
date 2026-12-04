@@ -36,7 +36,7 @@ export default function AcademicRecord() {
         </h2>
 
         <p className="site-muted mt-4 max-w-2xl">
-          Bars show each semester's GPA. The line shows
+          Bars show each semester&apos;s GPA. The line shows
           cumulative GPA. Select a semester to see its courses.
         </p>
 

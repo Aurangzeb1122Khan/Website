@@ -1,154 +1,131 @@
-
 "use client";
 
-import { useState, type FormEvent } from "react";
-import Input from "@/components/ui/Input";
-
-type FormData = {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-};
-
-type FormErrors = Partial<Record<keyof FormData, string>>;
-
-const initialForm: FormData = {
-  name: "",
-  email: "",
-  subject: "",
-  message: "",
-};
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import Input, { Textarea } from "@/components/ui/Input";
+import { submitContact } from "@/app/actions/contact";
+import {
+  CONTACT_LIMITS,
+  initialContactState,
+  readContactFields,
+  validateContact,
+  type ContactErrors,
+} from "@/lib/contact-validation";
 
 export default function ContactForm() {
-  const [formData, setFormData] = useState<FormData>(initialForm);
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [success, setSuccess] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, formAction, isPending] = useActionState(
+    submitContact,
+    initialContactState
+  );
+  // Errors found in the browser before sending. null = show the server's errors.
+  const [clientErrors, setClientErrors] = useState<ContactErrors | null>(null);
 
-  function handleChange(
-    field: keyof FormData,
-    value: string
-  ) {
-    setFormData((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
+  const errors = clientErrors ?? state.errors;
 
-    setErrors((previous) => ({
-      ...previous,
-      [field]: "",
-    }));
-
-    setSuccess(false);
-  }
-
-  function validateForm(): FormErrors {
-    const newErrors: FormErrors = {};
-
-    if (!formData.name.trim()) {
-      newErrors.name = "Please enter your name.";
+  // Clear the fields only after the server confirmed success.
+  useEffect(() => {
+    if (state.status === "success") {
+      formRef.current?.reset();
     }
-
-    if (!formData.email.trim()) {
-      newErrors.email = "Please enter your email.";
-    } else if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
-    ) {
-      newErrors.email = "Please enter a valid email address.";
-    }
-
-    if (!formData.subject.trim()) {
-      newErrors.subject = "Please enter a subject.";
-    }
-
-    if (!formData.message.trim()) {
-      newErrors.message = "Please enter your message.";
-    } else if (formData.message.trim().length < 10) {
-      newErrors.message = "Message must contain at least 10 characters.";
-    }
-
-    return newErrors;
-  }
+  }, [state]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isPending) return; // prevents duplicate submissions
 
-    const validationErrors = validateForm();
+    const formData = new FormData(event.currentTarget);
+    const found = validateContact(readContactFields(formData));
 
-    setErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length === 0) {
-      setSuccess(true);
-      setFormData(initialForm);
+    if (Object.keys(found).length > 0) {
+      setClientErrors(found);
+      const firstInvalid = Object.keys(found)[0];
+      const element = formRef.current?.elements.namedItem(firstInvalid);
+      if (element instanceof HTMLElement) element.focus();
+      return;
     }
+
+    setClientErrors(null);
+    startTransition(() => formAction(formData));
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      noValidate
+      className="relative space-y-5"
+    >
+      {/* Honeypot: hidden from people and screen readers; bots tend to fill it. */}
+      <div
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+      >
+        <label>
+          Website
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
 
       <Input
         label="Your Name"
         name="name"
+        autoComplete="name"
+        maxLength={CONTACT_LIMITS.name}
         placeholder="Enter your full name"
-        value={formData.name}
-        onChange={(event) => handleChange("name", event.target.value)}
+        error={errors.name}
       />
-      {errors.name && (
-        <p className="text-sm text-red-500">{errors.name}</p>
-      )}
 
       <Input
         label="Email Address"
         name="email"
         type="email"
+        autoComplete="email"
+        maxLength={CONTACT_LIMITS.email}
         placeholder="example@email.com"
-        value={formData.email}
-        onChange={(event) => handleChange("email", event.target.value)}
+        error={errors.email}
       />
-      {errors.email && (
-        <p className="text-sm text-red-500">{errors.email}</p>
-      )}
 
       <Input
         label="Subject"
         name="subject"
+        maxLength={CONTACT_LIMITS.subject}
         placeholder="What would you like to discuss?"
-        value={formData.subject}
-        onChange={(event) => handleChange("subject", event.target.value)}
+        error={errors.subject}
       />
-      {errors.subject && (
-        <p className="text-sm text-red-500">{errors.subject}</p>
-      )}
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor="message" className="text-sm font-medium">
-          Your Message
-        </label>
+      <Textarea
+        label="Your Message"
+        name="message"
+        rows={5}
+        maxLength={CONTACT_LIMITS.message}
+        placeholder="Write your message here..."
+        error={errors.message}
+      />
 
-        <textarea
-          id="message"
-          name="message"
-          rows={5}
-          placeholder="Write your message here..."
-          value={formData.message}
-          onChange={(event) => handleChange("message", event.target.value)}
-          className="nexus-input resize-y"
-        />
-      </div>
-      {errors.message && (
-        <p className="text-sm text-red-500">{errors.message}</p>
-      )}
-
-      <button type="submit" className="nexus-btn nexus-btn-primary w-full">
-        Submit Message
+      <button
+        type="submit"
+        disabled={isPending}
+        aria-disabled={isPending}
+        className="nexus-btn nexus-btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {isPending ? "Sending..." : "Send Message"}
       </button>
 
-      {success && (
-        <p role="status" className="text-sm text-green-600">
-          Your form passed validation. Message sending is not connected yet.
-        </p>
-      )}
-
+      <div aria-live="polite">
+        {state.status === "success" && !isPending && (
+          <p className="text-sm text-green-600">{state.message}</p>
+        )}
+        {state.status === "error" && !isPending && state.message && (
+          <p className="text-sm text-red-500">{state.message}</p>
+        )}
+      </div>
     </form>
   );
 }
