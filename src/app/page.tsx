@@ -1,6 +1,7 @@
 import Navbar from "@/components/public/Navbar";
 import Hero from "@/components/public/Hero";
 import About from "@/components/public/About";
+import Achievements from "@/components/public/Achievements";
 import AcademicRecord from "@/components/public/AcademicRecord";
 import Coursework from "@/components/public/Coursework";
 import Education from "@/components/public/Education";
@@ -13,9 +14,10 @@ export default function Home() {
     <div className="site-shell">
       <Navbar />
 
-      <main>
+      <main id="main-content">
         <Hero />
         <About />
+        <Achievements />
         <AcademicRecord />
         <Coursework />
         <Education />
