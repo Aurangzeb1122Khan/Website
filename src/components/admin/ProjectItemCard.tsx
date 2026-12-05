@@ -31,13 +31,17 @@ export default function ProjectItemCard({ project }: { project: AdminProjectItem
   );
 
   useEffect(() => {
-    if (updateState.success) {
-      setFeedback(updateState.success);
-      setIsEditing(false);
-    } else if (updateState.error) {
-      setFeedback(updateState.error);
-    }
-  }, [updateState]);
+    // Defer state updates to avoid synchronous setState in effect
+    const timer = setTimeout(() => {
+      if (updateState.success) {
+        setFeedback(updateState.success);
+        setIsEditing(false);
+      } else if (updateState.error) {
+        setFeedback(updateState.error);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [updateState.success, updateState.error]);
 
   function handleToggleVisibility() {
     setFeedback(null);

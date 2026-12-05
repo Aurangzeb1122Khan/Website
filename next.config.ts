@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
+import path from "path";
 
 const isDev = process.env.NODE_ENV === "development";
+const projectRoot = path.resolve(__dirname);
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -26,6 +28,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {
+    root: projectRoot,
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

@@ -9,11 +9,6 @@ export type ProjectActionState = {
   success: string | null;
 };
 
-const initialProjectState: ProjectActionState = {
-  error: null,
-  success: null,
-};
-
 function revalidateProjectPaths() {
   revalidatePath("/admin/projects");
   revalidatePath("/admin");
@@ -21,7 +16,7 @@ function revalidateProjectPaths() {
 }
 
 export async function createProject(
-  _prevState: ProjectActionState = initialProjectState,
+  _prevState: ProjectActionState,
   formData: FormData
 ): Promise<ProjectActionState> {
   await requireAdmin();
@@ -56,7 +51,7 @@ export async function createProject(
 }
 
 export async function updateProject(
-  _prevState: ProjectActionState = initialProjectState,
+  _prevState: ProjectActionState,
   formData: FormData
 ): Promise<ProjectActionState> {
   await requireAdmin();
