@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { env } from "@/lib/evn";
+import { env } from "@/lib/env";
 
 /**
  * Supabase client for Server Components and Server Actions.
