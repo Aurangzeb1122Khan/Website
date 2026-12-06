@@ -1,4 +1,3 @@
-
 export default function Hero() {
   return (
     <section id="home" className="px-6 py-28 md:py-36">
@@ -54,7 +53,7 @@ export default function Hero() {
 
             <div className="mt-6 flex flex-wrap gap-4">
               <a
-                href="https://www.linkedin.com/in/aurangzeb-ai/"
+                href="https://www.linkedin.com/in/aurang-zeb-khan-2647583b7/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
@@ -66,7 +65,7 @@ export default function Hero() {
                 LinkedIn
               </a>
               <a
-                href="https://github.com/aurangzeb-ai"
+                href="https://github.com/Aurangzeb1122Khan"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
@@ -84,13 +83,14 @@ export default function Hero() {
             </p>
           </div>
 
-          {/* Profile Photo Placeholder */}
+          {/* Profile Photo */}
           <div className="flex-shrink-0 hidden md:block">
-            <div className="relative w-48 h-48 md:w-56 md:h-56 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 dark:border-blue-500/20 flex items-center justify-center">
-              <svg className="h-20 w-20 md:h-24 md:w-24 text-blue-500/50" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-              </svg>
-              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-gray-500 dark:text-gray-400">Add your photo here</span>
+            <div className="relative w-64 h-64 md:w-80 md:h-96 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 dark:border-blue-500/20 flex items-center justify-center">
+              <img
+                src="/images/aurangzeb.jpeg"
+                alt="Aurang Zeb"
+                className="w-full h-full object-cover object-top"
+              />
             </div>
           </div>
         </div>
