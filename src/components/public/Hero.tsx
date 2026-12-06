@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 export default function Hero() {
   return (
     <section id="home" className="px-6 py-28 md:py-36">
@@ -86,10 +88,13 @@ export default function Hero() {
           {/* Profile Photo */}
           <div className="flex-shrink-0 hidden md:block">
             <div className="relative w-64 h-64 md:w-80 md:h-96 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 dark:border-blue-500/20 flex items-center justify-center">
-              <img
+              <Image
                 src="/images/aurangzeb.jpeg"
                 alt="Aurang Zeb"
-                className="w-full h-full object-cover object-top"
+                fill
+                sizes="(max-width: 768px) 256px, 320px"
+                priority
+                className="object-cover object-top"
               />
             </div>
           </div>

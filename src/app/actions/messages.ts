@@ -10,19 +10,22 @@ export async function markMessageAsRead(messageId: string): Promise<MessageActio
   // Lock #2: verify admin session before mutating data.
   await requireAdmin();
 
-  const id = messageId.trim();
+  const id = typeof messageId === "string" ? messageId.trim() : "";
   if (!id) {
-    return { error: "Invalid message ID." };
+    return { error: "Invalid message." };
   }
 
   const supabase = await createSupabaseAuthClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("contact_messages")
     .update({ is_read: true })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
 
-  if (error) {
-    return { error: "Could not mark message as read." };
+  // Check that a row really changed: the database can block silently.
+  if (error || !data || data.length !== 1) {
+    console.error("[markMessageAsRead] failed:", error?.message ?? "0 rows changed");
+    return { error: "Could not mark the message as read." };
   }
 
   revalidatePath("/admin/messages");

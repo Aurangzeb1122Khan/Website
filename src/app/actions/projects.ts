@@ -9,10 +9,23 @@ export type ProjectActionState = {
   success: string | null;
 };
 
+const STATUS_OPTIONS = ["In Development", "Completed"];
+const SAVE_FAILED = "The change could not be saved. Please try again.";
+
 function revalidateProjectPaths() {
   revalidatePath("/admin/projects");
   revalidatePath("/admin");
   revalidatePath("/");
+}
+
+function parseId(value: unknown): number | null {
+  const id = Number(String(value ?? "").trim());
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function readStatus(value: FormDataEntryValue | null): string | null {
+  const status = String(value ?? "").trim();
+  return STATUS_OPTIONS.includes(status) ? status : null;
 }
 
 export async function createProject(
@@ -23,27 +36,29 @@ export async function createProject(
 
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
-  const status = String(formData.get("status") ?? "In Development").trim() || "In Development";
+  const status = readStatus(formData.get("status"));
   const isPublic = formData.get("is_public") === "on";
 
   if (!title || title.length > 160) {
     return { error: "Please enter a project title (max 160 characters).", success: null };
   }
-
   if (!description || description.length > 1000) {
     return { error: "Please enter a short project description (max 1000 characters).", success: null };
   }
+  if (!status) {
+    return { error: "Please choose a valid status.", success: null };
+  }
 
   const supabase = await createSupabaseAuthClient();
-  const { error } = await supabase.from("nexus_projects").insert({
-    title,
-    description,
-    status,
-    is_public: isPublic,
-  });
+  const { data, error } = await supabase
+    .from("nexus_projects")
+    .insert({ title, description, status, is_public: isPublic })
+    .select("id");
 
-  if (error) {
-    return { error: `Failed to add project: ${error.message}`, success: null };
+  // The real reason goes to the server log only, never to the screen.
+  if (error || !data || data.length !== 1) {
+    console.error("[createProject] failed:", error?.message ?? "no row returned");
+    return { error: SAVE_FAILED, success: null };
   }
 
   revalidateProjectPaths();
@@ -56,41 +71,32 @@ export async function updateProject(
 ): Promise<ProjectActionState> {
   await requireAdmin();
 
-  const idRaw = String(formData.get("id") ?? "").trim();
+  const id = parseId(formData.get("id"));
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
-  const status = String(formData.get("status") ?? "In Development").trim() || "In Development";
+  const status = readStatus(formData.get("status"));
   const isPublic = formData.get("is_public") === "on";
 
-  const numericId = Number(idRaw);
-  const idValue: string | number =
-    /^\d+$/.test(idRaw) && Number.isSafeInteger(numericId) ? numericId : idRaw;
-
-  if (!idRaw) {
-    return { error: "Missing project ID.", success: null };
-  }
-
+  if (!id) return { error: "Missing project ID.", success: null };
   if (!title || title.length > 160) {
     return { error: "Please enter a valid title (max 160 characters).", success: null };
   }
-
   if (!description || description.length > 1000) {
     return { error: "Please enter a valid description (max 1000 characters).", success: null };
   }
+  if (!status) return { error: "Please choose a valid status.", success: null };
 
   const supabase = await createSupabaseAuthClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("nexus_projects")
-    .update({
-      title,
-      description,
-      status,
-      is_public: isPublic,
-    })
-    .eq("id", idValue);
+    .update({ title, description, status, is_public: isPublic })
+    .eq("id", id)
+    .select("id");
 
-  if (error) {
-    return { error: `Failed to update project: ${error.message}`, success: null };
+  // The database blocks silently (0 rows, no error), so we must check a row really changed.
+  if (error || !data || data.length !== 1) {
+    console.error("[updateProject] failed:", error?.message ?? "0 rows changed");
+    return { error: SAVE_FAILED, success: null };
   }
 
   revalidateProjectPaths();
@@ -103,23 +109,21 @@ export async function toggleProjectVisibility(
 ): Promise<ProjectActionState> {
   await requireAdmin();
 
-  const idRaw = String(projectId ?? "").trim();
-  const numericId = Number(idRaw);
-  const idValue: string | number =
-    /^\d+$/.test(idRaw) && Number.isSafeInteger(numericId) ? numericId : idRaw;
-
-  if (!idRaw) {
-    return { error: "Invalid project ID.", success: null };
+  const id = parseId(projectId);
+  if (!id || typeof nextPublic !== "boolean") {
+    return { error: "Invalid request.", success: null };
   }
 
   const supabase = await createSupabaseAuthClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("nexus_projects")
     .update({ is_public: nextPublic })
-    .eq("id", idValue);
+    .eq("id", id)
+    .select("id");
 
-  if (error) {
-    return { error: `Failed to update visibility: ${error.message}`, success: null };
+  if (error || !data || data.length !== 1) {
+    console.error("[toggleProjectVisibility] failed:", error?.message ?? "0 rows changed");
+    return { error: SAVE_FAILED, success: null };
   }
 
   revalidateProjectPaths();

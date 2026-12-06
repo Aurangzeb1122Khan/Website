@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
 import { createProject, type ProjectActionState } from "@/app/actions/projects";
 
 const initialState: ProjectActionState = {
@@ -18,10 +18,17 @@ export default function AddProjectForm() {
     }
   }, [state.success]);
 
+  // We submit by hand so the browser does NOT wipe the fields when the server reports an error.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
   return (
     <form
       ref={formRef}
-      action={formAction}
+      onSubmit={handleSubmit}
       className="space-y-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-6"
     >
       <div className="flex items-center justify-between">
@@ -79,7 +86,6 @@ export default function AddProjectForm() {
           <input
             type="checkbox"
             name="is_public"
-            defaultChecked
             className="h-4 w-4 rounded border-neutral-700 bg-neutral-950 text-emerald-500 focus:ring-emerald-500"
           />
           <span>Publish publicly on portfolio (`is_public`)</span>

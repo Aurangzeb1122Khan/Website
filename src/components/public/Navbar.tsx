@@ -18,8 +18,8 @@ const navigation = [
 
 const externalLinks = [
   { name: "Resume", href: "/resume.pdf", download: "Aurang_Zeb_Resume.pdf", external: false },
-  { name: "LinkedIn", href: "https://www.linkedin.com/in/aurangzeb-ai/", external: true },
-  { name: "GitHub", href: "https://github.com/aurangzeb-ai", external: true },
+  { name: "LinkedIn", href: "https://www.linkedin.com/in/aurang-zeb-khan-2647583b7/", external: true },
+  { name: "GitHub", href: "https://github.com/Aurangzeb1122Khan", external: true },
 ];
 
 export default function Navbar() {

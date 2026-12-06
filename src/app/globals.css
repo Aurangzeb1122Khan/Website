@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
@@ -45,7 +46,9 @@
   --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.25);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -150,8 +153,6 @@ img {
   section {
     scroll-margin-top: 80px;
   }
-
-  
 }
 
 /* Small mobile screens */
@@ -242,7 +243,6 @@ img {
 }
 
 /* NEXUS INPUT SYSTEM */
-
 .nexus-input {
   width: 100%;
   padding: 12px 14px;
@@ -266,7 +266,6 @@ img {
 }
 
 /* NEXUS BADGE SYSTEM */
-
 .nexus-badge {
   display: inline-flex;
   align-items: center;

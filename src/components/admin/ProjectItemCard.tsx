@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import {
   toggleProjectVisibility,
   updateProject,
@@ -25,23 +25,20 @@ export default function ProjectItemCard({ project }: { project: AdminProjectItem
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isToggling, startTransition] = useTransition();
 
-  const [updateState, updateAction, isSaving] = useActionState(
-    updateProject,
+  // The wrapper runs once per save, so it works every time (no useEffect, no setTimeout).
+  const [, updateAction, isSaving] = useActionState(
+    async (previous: ProjectActionState, formData: FormData): Promise<ProjectActionState> => {
+      const result = await updateProject(previous, formData);
+      if (result.success) {
+        setFeedback(result.success);
+        setIsEditing(false);
+      } else if (result.error) {
+        setFeedback(result.error);
+      }
+      return result;
+    },
     initialUpdateState
   );
-
-  useEffect(() => {
-    // Defer state updates to avoid synchronous setState in effect
-    const timer = setTimeout(() => {
-      if (updateState.success) {
-        setFeedback(updateState.success);
-        setIsEditing(false);
-      } else if (updateState.error) {
-        setFeedback(updateState.error);
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [updateState.success, updateState.error]);
 
   function handleToggleVisibility() {
     setFeedback(null);
