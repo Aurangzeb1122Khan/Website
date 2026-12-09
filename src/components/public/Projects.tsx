@@ -1,6 +1,9 @@
 ﻿import { Suspense } from "react";
 import { connection } from "next/server";
 import { getProjects } from "@/services/projects";
+import Reveal from "@/components/motion/Reveal";
+import { Stagger, StaggerItem } from "@/components/motion/Stagger";
+import HoverLift from "@/components/motion/HoverLift";
 
 function ProjectsFallback() {
   return (
@@ -33,23 +36,28 @@ async function ProjectList() {
   }
 
   return (
-    <div className="mt-8 grid gap-6 md:grid-cols-2">
+    <Stagger className="mt-8 grid gap-6 md:grid-cols-2">
       {result.projects.map((project) => (
-        <article key={project.id} className="site-card rounded-xl p-6">
-          {project.status && (
-            <span className="site-tag rounded-full px-3 py-1 text-xs font-semibold">
-              {project.status}
-            </span>
-          )}
+        <StaggerItem key={project.id} className="h-full">
+          <HoverLift className="h-full">
+            <article className="site-card h-full rounded-xl p-6">
+              {/* TODO(me): add a real screenshot, GitHub link and demo link for each project */}
+              {project.status && (
+                <span className="site-tag rounded-full px-3 py-1 text-xs font-semibold">
+                  {project.status}
+                </span>
+              )}
 
-          <h3 className="mt-5 text-2xl font-bold">{project.title}</h3>
+              <h3 className="mt-5 text-2xl font-bold">{project.title}</h3>
 
-          {project.description && (
-            <p className="site-muted mt-4 leading-7">{project.description}</p>
-          )}
-        </article>
+              {project.description && (
+                <p className="site-muted mt-4 leading-7">{project.description}</p>
+              )}
+            </article>
+          </HoverLift>
+        </StaggerItem>
       ))}
-    </div>
+    </Stagger>
   );
 }
 
@@ -57,11 +65,13 @@ export default function Projects() {
   return (
     <section id="projects" className="px-6 py-20">
       <div className="mx-auto max-w-6xl">
-        <p className="site-accent mb-3 text-sm font-semibold">
-          BUILDING IN PUBLIC
-        </p>
+        <Reveal>
+          <p className="site-accent mb-3 text-sm font-semibold">
+            BUILDING IN PUBLIC
+          </p>
 
-        <h2 className="text-3xl font-bold">Projects &amp; Practical Work</h2>
+          <h2 className="text-3xl font-bold">Projects &amp; Practical Work</h2>
+        </Reveal>
 
         <Suspense fallback={<ProjectsFallback />}>
           <ProjectList />

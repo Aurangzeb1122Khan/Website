@@ -1,6 +1,5 @@
 ﻿import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createSupabaseAuthClient } from "@/lib/supabase-auth";
 import { markMessageAsRead } from "@/app/actions/messages";
@@ -129,23 +128,9 @@ function MessagesFallback() {
 export default function AdminMessagesPage() {
   return (
     <main className="mx-auto max-w-4xl px-6 py-12">
-      <div className="flex items-center justify-between border-b border-neutral-800 pb-6">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-emerald-400">
-            NEXUS Admin
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold text-neutral-100">
-            Messages Inbox
-          </h1>
-        </div>
-
-        <Link
-          href="/admin"
-          className="rounded-lg border border-neutral-800 px-3 py-1.5 text-sm text-neutral-300 hover:bg-neutral-900"
-        >
-          Back to Dashboard
-        </Link>
-      </div>
+      <h1 className="text-2xl font-semibold text-neutral-100">
+        Messages Inbox
+      </h1>
 
       <Suspense fallback={<MessagesFallback />}>
         <MessagesList />

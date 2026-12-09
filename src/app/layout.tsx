@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import ThemeProvider from "@/components/providers/ThemeProvider";
+import MotionProvider from "@/components/motion/MotionProvider";
+import ScrollProgress from "@/components/motion/ScrollProgress";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,8 +25,6 @@ export const metadata: Metadata = {
     "Supabase",
   ],
   authors: [{ name: "Aurang Zeb" }],
-  creator: "Aurang Zeb",
-  publisher: "Aurang Zeb",
   robots: {
     index: true,
     follow: true,
@@ -45,13 +45,7 @@ export const metadata: Metadata = {
       "Portfolio of Aurang Zeb, a BS Artificial Intelligence student specializing in AI/ML, software development, and full-stack web engineering.",
     siteName: "Aurang Zeb Portfolio",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "Aurang Zeb | AI & Software Developer",
-    description:
-      "Portfolio of Aurang Zeb, a BS Artificial Intelligence student specializing in AI/ML, software development, and full-stack web engineering.",
-  },
-};
+  };
 
 export default function RootLayout({
   children,
@@ -61,6 +55,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full flex flex-col">
+        <ScrollProgress />
         {/* Skip to main content link for accessibility */}
         <a
           href="#main-content"
@@ -68,7 +63,9 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

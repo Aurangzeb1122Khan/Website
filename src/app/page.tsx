@@ -1,6 +1,7 @@
 import Navbar from "@/components/public/Navbar";
 import Hero from "@/components/public/Hero";
 import About from "@/components/public/About";
+import Expertise from "@/components/public/Expertise";
 import Achievements from "@/components/public/Achievements";
 import AcademicRecord from "@/components/public/AcademicRecord";
 import Coursework from "@/components/public/Coursework";
@@ -17,6 +18,7 @@ export default function Home() {
       <main id="main-content">
         <Hero />
         <About />
+        <Expertise />
         <Achievements />
         <AcademicRecord />
         <Coursework />
