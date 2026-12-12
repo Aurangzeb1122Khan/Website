@@ -55,7 +55,7 @@ export default function Coursework() {
           </div>
         </Reveal>
 
-        <Stagger className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger key={selected} className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredCourses.map((course) => (
             <StaggerItem key={course.name}>
               <HoverLift>

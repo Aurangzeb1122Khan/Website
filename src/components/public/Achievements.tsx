@@ -3,15 +3,7 @@
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import Reveal from "@/components/motion/Reveal";
 import HoverLift from "@/components/motion/HoverLift";
-import { semesters } from "@/data/academic";
-
-function getCompletedCoursesCount(): number {
-  return semesters
-    .filter((s) => s.status === "completed")
-    .reduce((sum, s) => sum + s.courses.length, 0);
-}
-
-const completedCoursesCount = getCompletedCoursesCount();
+import { semesters, completedCount, currentCgpa } from "@/data/academic";
 
 export default function Achievements() {
   return (
@@ -47,8 +39,8 @@ export default function Achievements() {
 
                     <div className="flex-1 min-w-0">
                       <p className="site-muted text-sm font-medium">Current CGPA</p>
-                      <p className="mt-1 text-2xl font-bold truncate">3.34</p>
-                      <p className="mt-2 text-sm site-muted">Cumulative across 4 semesters</p>
+                      <p className="mt-1 text-2xl font-bold truncate">{currentCgpa}</p>
+                      <p className="mt-2 text-sm site-muted">Cumulative across {completedCount} completed semesters</p>
                     </div>
                   </div>
                 </div>
@@ -89,7 +81,7 @@ export default function Achievements() {
 
                     <div className="flex-1 min-w-0">
                       <p className="site-muted text-sm font-medium">Core Subjects Completed</p>
-                      <p className="mt-1 text-2xl font-bold truncate">{completedCoursesCount}+</p>
+                      <p className="mt-1 text-2xl font-bold truncate">{semesters.filter(s => s.status === "completed").flatMap(s => s.courses).length}+</p>
                       <p className="mt-2 text-sm site-muted">Mathematics, AI, Systems, Software</p>
                     </div>
                   </div>

@@ -1,8 +1,8 @@
-
 export type Course = {
   name: string;
   grade: string;
   category: string;
+  showInCoursework?: boolean;
 };
 
 export type Semester = {
@@ -20,10 +20,10 @@ export const semesters: Semester[] = [
     cumulativeGpa: 3.11,
     status: "completed",
     courses: [
-      { name: "Application of ICT", grade: "B-", category: "Systems" },
+      { name: "Application of ICT", grade: "B-", category: "Systems", showInCoursework: false },
       { name: "Programming Fundamentals", grade: "A-", category: "Software" },
-      { name: "Functional English", grade: "B-", category: "Other" },
-      { name: "Islamic Studies/Ethics", grade: "B", category: "Other" },
+      { name: "Functional English", grade: "B-", category: "Other", showInCoursework: false },
+      { name: "Islamic Studies/Ethics", grade: "B", category: "Other", showInCoursework: false },
       { name: "Discrete Structures", grade: "B+", category: "Mathematics" },
     ],
   },
@@ -63,8 +63,8 @@ export const semesters: Semester[] = [
       { name: "Advanced Statistics", grade: "A", category: "AI & Data" },
       { name: "Artificial Intelligence", grade: "B", category: "AI & Data" },
       { name: "Computer Organization and Assembly", grade: "A-", category: "Systems" },
-      { name: "Expository Writing", grade: "B", category: "Other" },
-      { name: "Applied Physics", grade: "B", category: "Mathematics" },
+      { name: "Expository Writing", grade: "B", category: "Other", showInCoursework: false },
+      { name: "Applied Physics", grade: "B", category: "Mathematics", showInCoursework: false },
       { name: "Multi-variable Calculus", grade: "A-", category: "Mathematics" },
     ],
   },
@@ -78,18 +78,26 @@ export const semesters: Semester[] = [
       { name: "Theory of Automata", grade: "In progress", category: "Theory" },
       { name: "Operating Systems", grade: "In progress", category: "Systems" },
       { name: "Web Engineering", grade: "In progress", category: "Software" },
-      { name: "Introduction to Management", grade: "In progress", category: "Other" },
-      { name: "Introduction to Marketing", grade: "In progress", category: "Other" },
+      { name: "Introduction to Management", grade: "In progress", category: "Other", showInCoursework: false },
+      { name: "Introduction to Marketing", grade: "In progress", category: "Other", showInCoursework: false },
     ],
   },
 ];
+
+const completed = semesters.filter((s) => s.status === "completed");
+export const completedCount = completed.length;
+export const currentCgpa = completed.at(-1)?.cumulativeGpa?.toFixed(2);
+
+export const coursework = semesters
+  .flatMap((s) => s.courses)
+  .filter((c) => c.showInCoursework !== false);
 
 export const education = [
   {
     qualification: "BS Artificial Intelligence",
     institution: "Sir Syed CASE Institute of Technology, Islamabad",
     period: "Fall 2024 – Present",
-    result: "CGPA: 3.34",
+    result: `CGPA: ${currentCgpa}`,
   },
   {
     qualification: "Intermediate in Computer Science (ICS)",
@@ -103,32 +111,4 @@ export const education = [
     period: "2021",
     result: "1000 / 1100 · Grade A-1",
   },
-];
-
-export const coursework = [
-  { name: "Artificial Intelligence", grade: "B", category: "AI & Data" },
-  { name: "Machine Learning", grade: "In progress", category: "AI & Data" },
-  { name: "Programming for AI", grade: "B", category: "AI & Data" },
-  { name: "Advanced Statistics", grade: "A", category: "AI & Data" },
-  { name: "Probability and Statistics", grade: "A-", category: "AI & Data" },
-
-  { name: "Linear Algebra", grade: "A-", category: "Mathematics" },
-  { name: "Calculus and Analytic Geometry", grade: "A", category: "Mathematics" },
-  { name: "Multi-variable Calculus", grade: "A-", category: "Mathematics" },
-  { name: "Discrete Structures", grade: "B+", category: "Mathematics" },
-
-  { name: "Operating Systems", grade: "In progress", category: "Systems" },
-  { name: "Computer Networks", grade: "A", category: "Systems" },
-  { name: "Digital Logic Design", grade: "A", category: "Systems" },
-  { name: "Computer Organization and Assembly", grade: "A-", category: "Systems" },
-  { name: "Information Security", grade: "C+", category: "Systems" },
-
-  { name: "Programming Fundamentals", grade: "A-", category: "Software" },
-  { name: "Object Oriented Programming", grade: "B+", category: "Software" },
-  { name: "Data Structures and Algorithms", grade: "B", category: "Software" },
-  { name: "Database Systems", grade: "A-", category: "Software" },
-  { name: "Software Engineering", grade: "B", category: "Software" },
-  { name: "Web Engineering", grade: "In progress", category: "Software" },
-
-  { name: "Theory of Automata", grade: "In progress", category: "Theory" },
 ];
