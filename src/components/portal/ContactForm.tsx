@@ -8,6 +8,10 @@ import {
   useState,
   type FormEvent,
 } from "react";
+
+import { useReducedMotion } from "motion/react";
+
+import BloomFlower from "@/components/motion/BloomFlower";
 import Input, { Textarea } from "@/components/ui/Input";
 import { submitContact } from "@/app/actions/contact";
 import {
@@ -19,6 +23,8 @@ import {
 } from "@/lib/contact-validation";
 
 export default function ContactForm() {
+  const reducedMotion = useReducedMotion();
+
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, isPending] = useActionState(
     submitContact,
@@ -120,7 +126,10 @@ export default function ContactForm() {
 
       <div aria-live="polite">
         {state.status === "success" && !isPending && (
-          <p className="text-sm text-green-600">{state.message}</p>
+          <>
+            <BloomFlower reduced={reducedMotion ?? false} />
+            <p className="text-sm text-green-600">{state.message}</p>
+          </>
         )}
         {state.status === "error" && !isPending && state.message && (
           <p className="text-sm text-red-500">{state.message}</p>
