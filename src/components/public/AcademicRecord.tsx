@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { semesters } from "@/data/academic";
+import { m } from "motion/react";
 import Reveal from "@/components/motion/Reveal";
 
 const completed = semesters.filter(
@@ -193,9 +194,16 @@ export default function AcademicRecord() {
             </div>
 
             {activeSemester.cumulativeGpa !== null && (
-              <p className="site-muted mt-2 text-sm">
-                Cumulative GPA: {activeSemester.cumulativeGpa.toFixed(2)}
-              </p>
+              <m.div
+                key={selected}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ type: "tween", duration: 0.3 }}
+              >
+                <p className="site-muted mt-2 text-sm">
+                  Cumulative GPA: {activeSemester.cumulativeGpa.toFixed(2)}
+                </p>
+              </m.div>
             )}
 
             <div className="mt-6 overflow-x-auto">
