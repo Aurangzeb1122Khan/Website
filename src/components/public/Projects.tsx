@@ -42,7 +42,7 @@ async function ProjectList() {
         <StaggerItem key={project.id} className="h-full">
           <HoverLift className="h-full">
             <Tilt3D className="h-full">
-              <article className="site-card h-full rounded-xl p-6">
+              <article className="site-card h-full rounded-xl p-6 hover:transition-colors hover:border-blue-500">
               {/* TODO(me): add a real screenshot, GitHub link and demo link for each project */}
               {project.status && (
                 <span className="site-tag rounded-full px-3 py-1 text-xs font-semibold">
