@@ -92,23 +92,54 @@ export const coursework = semesters
   .flatMap((s) => s.courses)
   .filter((c) => c.showInCoursework !== false);
 
-export const education = [
+export type EducationItem = {
+  qualification: string;
+  institution: string;
+  location: string;
+  period: string;
+  result: string;
+  board?: string;
+  logo?: string;
+  boardLogo?: string;
+  photo?: string;
+  mapUrl?: string;
+};
+
+export const education: EducationItem[] = [
   {
     qualification: "BS Artificial Intelligence",
-    institution: "Sir Syed CASE Institute of Technology, Islamabad",
+    institution: "Sir Syed CASE Institute of Technology",
+    location: "Islamabad",
     period: "Fall 2024 – Present",
     result: `CGPA: ${currentCgpa}`,
+    board: undefined,
+    logo: "logos/case.png",
+    boardLogo: undefined,
+    photo: "case-campus.png",
+    mapUrl: "https://www.google.com/maps/search/Sir+Syed+CASE+Institute+of+Technology+Islamabad",
   },
   {
     qualification: "Intermediate in Computer Science (ICS)",
-    institution: "FBISE Islamabad",
+    institution: "Punjab College of Commerce",
+    location: "Plot 661, Peshawar Road, near Golra Mor, Naseerabad H-13, Rawalpindi",
     period: "2023",
     result: "822 / 1100",
+    board: "FBISE Islamabad",
+    logo: "logos/punjab-college.png",
+    boardLogo: "logos/fbise.png",
+    photo: undefined,
+    mapUrl: "https://www.google.com/maps/search/Punjab+College+of+Commerce+Rawalpindi",
   },
   {
     qualification: "Secondary School Certificate — Science",
-    institution: "BISE Kohat",
+    institution: "Cambridge Public School & College",
+    location: "Gul Mahmood Market, Sadda, District Kurram",
     period: "2021",
     result: "1000 / 1100 · Grade A-1",
+    board: "BISE Kohat",
+    logo: "logos/cambridge-school.png",
+    boardLogo: "logos/bise-kohat.png",
+    photo: undefined,
+    mapUrl: "https://www.google.com/maps/search/Cambridge+Public+School+&+College+Kurram",
   },
 ];
