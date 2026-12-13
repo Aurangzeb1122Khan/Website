@@ -22,7 +22,7 @@ export async function getProjectSatellites(): Promise<ProjectSatellite[]> {
       .filter((p) => p.status !== "archived")
       .slice(0, 6)
       .map((p) => ({
-        id: p.id,
+        id: String(p.id),
         title: p.title,
       }));
   } catch (e) {
