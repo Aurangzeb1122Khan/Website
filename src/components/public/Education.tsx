@@ -21,7 +21,7 @@ export default function Education() {
             {education.map((item) => (
               <article
                 key={item.qualification}
-                className="site-card rounded-xl p-6"
+                className="site-card rounded-xl p-6 hover:transition-colors hover:border-blue-500"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
 
