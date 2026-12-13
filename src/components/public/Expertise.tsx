@@ -1,4 +1,5 @@
 import Reveal from "@/components/motion/Reveal";
+import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 
 const skills = [
   {
@@ -37,10 +38,9 @@ export default function Expertise() {
           </h2>
         </Reveal>
 
-        <Reveal delay={0.1}>
-          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-
-            {skills.map((skill) => (
+        <Stagger className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {skills.map((skill) => (
+            <StaggerItem key={skill.category} className="hover:scale-105 transition-transform duration-200">
               <div
                 key={skill.category}
                 className="site-card rounded-xl p-6"
@@ -60,10 +60,9 @@ export default function Expertise() {
                   ))}
                 </div>
               </div>
-            ))}
-
-          </div>
-        </Reveal>
+            </StaggerItem>
+          ))}
+        </Stagger>
       </div>
     </section>
   );
