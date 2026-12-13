@@ -8,8 +8,8 @@ import { m } from "motion/react";
 export default function Tilt3D({ children, className }: { children: ReactNode; className?: string }) {
   const reduced = useReducedMotion();
 
-  // Tilt values: reduce sensitivity when reduced motion is on
-  const tiltDeg = reduced ? 2 : 6;
+  // When reduced motion is on, disable tilt entirely
+  const tiltDeg = reduced ? 0 : 6;
 
   return (
     <m.div

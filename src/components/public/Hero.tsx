@@ -75,7 +75,7 @@ export default function Hero() {
                     </svg>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm text-blue-600 dark:text-blue-400">Currently studying</p>
-                      <p className="mt-1 text-sm text-blue-600 dark:text-blue-400 truncate">
+                      <p className="mt-1 text-sm text-blue-600 dark:text-blue-400">
                         {inProgressCourses
                           .map((course) => course.name)
                           .slice(0, 3)
