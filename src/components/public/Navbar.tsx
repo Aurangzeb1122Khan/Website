@@ -37,7 +37,7 @@ export default function Navbar() {
             <a
               key={item.name}
               href={item.href}
-              className="site-muted text-sm whitespace-nowrap transition hover:opacity-70"
+              className="site-muted text-sm whitespace-nowrap transition hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
             >
               {item.name}
             </a>
@@ -131,7 +131,7 @@ export default function Navbar() {
                       target={link.external ? "_blank" : undefined}
                       rel={link.external ? "noopener noreferrer" : undefined}
                       onClick={() => setIsOpen(false)}
-                      className="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                      className="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
                       aria-label={link.external ? `${link.name} (opens in new tab)` : link.name}
                     >
                       {link.name === "Resume" && (

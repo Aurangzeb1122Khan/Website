@@ -4,6 +4,7 @@ import { getProjects } from "@/services/projects";
 import Reveal from "@/components/motion/Reveal";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import HoverLift from "@/components/motion/HoverLift";
+import Tilt3D from "@/components/motion/Tilt3D";
 
 function ProjectsFallback() {
   return (
@@ -40,7 +41,8 @@ async function ProjectList() {
       {result.projects.map((project) => (
         <StaggerItem key={project.id} className="h-full">
           <HoverLift className="h-full">
-            <article className="site-card h-full rounded-xl p-6">
+            <Tilt3D className="h-full">
+              <article className="site-card h-full rounded-xl p-6">
               {/* TODO(me): add a real screenshot, GitHub link and demo link for each project */}
               {project.status && (
                 <span className="site-tag rounded-full px-3 py-1 text-xs font-semibold">
@@ -48,12 +50,13 @@ async function ProjectList() {
                 </span>
               )}
 
-              <h3 className="mt-5 text-2xl font-bold">{project.title}</h3>
+              <h3 className="mt-5 text-2xl font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">{project.title}</h3>
 
               {project.description && (
-                <p className="site-muted mt-4 leading-7">{project.description}</p>
+                <p className="site-muted mt-4 leading-7 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">{project.description}</p>
               )}
-            </article>
+              </article>
+            </Tilt3D>
           </HoverLift>
         </StaggerItem>
       ))}
