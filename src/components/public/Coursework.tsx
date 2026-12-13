@@ -60,7 +60,7 @@ export default function Coursework() {
             <StaggerItem key={course.name}>
               <HoverLift>
                 <div
-                  className="site-card flex h-full items-center justify-between gap-3 rounded-xl p-5"
+                  className="site-card flex h-full items-center justify-between gap-3 rounded-xl p-5 hover:border-blue-500 hover:transition-colors"
                 >
                   <div>
                     <h3 className="font-medium">
