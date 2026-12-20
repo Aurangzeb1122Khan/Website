@@ -41,7 +41,7 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
         <Link
           href="/"
           onClick={onNavigate}
-          className="block rounded-lg px-3 py-2 text-sm text-neutral-500 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
+          className="block rounded-lg px-3 py-2 text-sm text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
         >
           View site
         </Link>

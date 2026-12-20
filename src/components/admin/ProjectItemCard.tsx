@@ -309,7 +309,7 @@ export default function ProjectItemCard({ project }: { project: AdminProjectItem
               defaultValue={project.screenshot_path ?? ""}
               className="mt-1 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-100 focus:border-emerald-500 focus:outline-none"
             />
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-neutral-400">
               Put the image in public/images/projects/ first, then enter /images/projects/&lt;file&gt;.
             </p>
           </div>
@@ -328,7 +328,7 @@ export default function ProjectItemCard({ project }: { project: AdminProjectItem
               defaultValue={project.github_url ?? ""}
               className="mt-1 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-100 focus:border-emerald-500 focus:outline-none"
             />
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-neutral-400">
               Optional GitHub source URL (https://github.com/...).
             </p>
           </div>
@@ -347,7 +347,7 @@ export default function ProjectItemCard({ project }: { project: AdminProjectItem
               defaultValue={project.live_url ?? ""}
               className="mt-1 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-100 focus:border-emerald-500 focus:outline-none"
             />
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-neutral-400">
               Optional live demo URL (https://...).
             </p>
           </div>
@@ -366,7 +366,7 @@ export default function ProjectItemCard({ project }: { project: AdminProjectItem
               defaultValue={(project.tech_stack ?? []).join(", ")}
               className="mt-1 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-1.5 text-sm text-neutral-100 focus:border-emerald-500 focus:outline-none"
             />
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-neutral-400">
               Optional comma-separated list (up to 12 items, 40 characters each).
             </p>
           </div>

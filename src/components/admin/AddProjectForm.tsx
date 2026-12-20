@@ -47,7 +47,7 @@ export default function AddProjectForm() {
             type="text"
             required
             placeholder="e.g., Autonomous Research Agent"
-            className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-emerald-500 focus:outline-none"
           />
         </div>
 
@@ -60,7 +60,7 @@ export default function AddProjectForm() {
             name="category"
             type="text"
             placeholder="e.g. Full-stack web"
-            className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-emerald-500 focus:outline-none"
           />
         </div>
 
@@ -105,7 +105,7 @@ export default function AddProjectForm() {
           rows={3}
           required
           placeholder="Summarize what you built, tech stack, and key outcomes..."
-          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
+          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-emerald-500 focus:outline-none"
         />
       </div>
 
@@ -119,7 +119,7 @@ export default function AddProjectForm() {
           rows={2}
           maxLength={400}
           placeholder="e.g. Built with Next.js, Supabase integration, and deployed on Vercel."
-          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
+          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-emerald-500 focus:outline-none"
         />
       </div>
 
@@ -132,9 +132,9 @@ export default function AddProjectForm() {
           name="screenshot_path"
           type="text"
           placeholder="e.g. /images/projects/foo.png"
-          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
+          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-emerald-500 focus:outline-none"
         />
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-neutral-400">
           Put the image in public/images/projects/ first, then enter /images/projects/&lt;file&gt;.
         </p>
       </div>
@@ -148,9 +148,9 @@ export default function AddProjectForm() {
           name="github_url"
           type="text"
           placeholder="e.g. https://github.com/username/repo"
-          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
+          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-emerald-500 focus:outline-none"
         />
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-neutral-400">
           Optional GitHub source URL (https://github.com/...).
         </p>
       </div>
@@ -164,9 +164,9 @@ export default function AddProjectForm() {
           name="live_url"
           type="text"
           placeholder="e.g. https://demo.example.com"
-          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
+          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-emerald-500 focus:outline-none"
         />
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-neutral-400">
           Optional live demo URL (https://...).
         </p>
       </div>
@@ -180,9 +180,9 @@ export default function AddProjectForm() {
           name="tech_stack"
           type="text"
           placeholder="e.g. Next.js, Supabase, Tailwind CSS"
-          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
+          className="mt-1.5 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-emerald-500 focus:outline-none"
         />
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-neutral-400">
           Optional comma-separated list (up to 12 items, 40 characters each).
         </p>
       </div>

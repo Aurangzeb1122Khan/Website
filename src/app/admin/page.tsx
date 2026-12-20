@@ -291,7 +291,7 @@ async function AdminContent() {
                       </p>
                     </div>
                     <time
-                      className="whitespace-nowrap text-xs text-neutral-500"
+                      className="whitespace-nowrap text-xs text-neutral-400"
                       dateTime={msg.created_at ?? ""}
                     >
                       {formatRelativeTime(msg.created_at)}
@@ -339,7 +339,7 @@ async function AdminContent() {
                       <p className="text-sm text-neutral-400 truncate">{proj.status}</p>
                     </div>
                     <time
-                      className="whitespace-nowrap text-xs text-neutral-500"
+                      className="whitespace-nowrap text-xs text-neutral-400"
                       dateTime={proj.created_at ?? ""}
                     >
                       {formatRelativeTime(proj.created_at)}
