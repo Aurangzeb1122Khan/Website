@@ -19,10 +19,10 @@ const px = (gpa: number | null) => ((gpa ?? 0) / 4) * PLOT;
 
 function gradeStyle(grade: string) {
   const normalized = grade.trim().toUpperCase();
-  if (normalized.startsWith("A")) return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400";
-  if (normalized.startsWith("B")) return "bg-blue-500/15 text-blue-600 dark:text-blue-400";
-  if (normalized.startsWith("C")) return "bg-amber-500/15 text-amber-600 dark:text-amber-400";
-  return "bg-gray-500/15 site-muted";
+  if (normalized.startsWith("A")) return "bg-[var(--success-soft)] text-[var(--success)]";
+  if (normalized.startsWith("B")) return "bg-[var(--accent-soft)] text-[var(--accent-primary)]";
+  if (normalized.startsWith("C")) return "bg-[var(--warning-soft)] text-[var(--warning)]";
+  return "bg-[var(--bg-surface)] text-[var(--text-muted)]";
 }
 
 export default function AcademicRecord() {
@@ -72,7 +72,7 @@ export default function AcademicRecord() {
               transition={{ delay: i * 0.1 }}
             >
               <p className="site-muted text-sm">{stat.label}</p>
-              <p className="mt-1 bg-gradient-to-r from-blue-600 to-violet-500 bg-clip-text text-4xl font-bold text-transparent">
+              <p className="mt-1 bg-gradient-to-r from-[var(--accent-fill)] to-[var(--accent-secondary)] bg-clip-text text-4xl font-bold text-transparent">
                 {stat.value}
               </p>
               <p className="site-muted mt-1 text-xs">{stat.note}</p>
@@ -80,7 +80,7 @@ export default function AcademicRecord() {
           ))}
         </div>
 
-        <div className="mt-6 rounded-2xl border border-blue-500/20 bg-gradient-to-b from-[#0b1030] to-[#05060f] p-4 text-white sm:p-8">
+        <div className="mt-6 rounded-2xl border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-white sm:p-8">
           <p className="mb-10 flex flex-wrap gap-5 text-xs text-white/70">
             <span>▮ Semester GPA</span>
             <span className="text-amber-300">● Cumulative GPA</span>
@@ -128,7 +128,7 @@ export default function AcademicRecord() {
                           />
                         </>
                       ) : (
-                        <span className="absolute inset-0 animate-pulse rounded-t border-2 border-dashed border-violet-400 bg-violet-500/10 motion-reduce:animate-none" />
+                        <span className="absolute inset-0 animate-pulse rounded-t border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] motion-reduce:animate-none" />
                       )}
                       <span className="absolute -top-8 left-1/2 -translate-x-1/2 text-xs font-bold sm:text-sm">
                         {done ? s.gpa?.toFixed(2) : "…"}
@@ -145,12 +145,12 @@ export default function AcademicRecord() {
               className="pointer-events-none absolute inset-0 h-full w-full"
               aria-hidden="true"
             >
-              <polyline points={line} fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              <polyline points={line} fill="none" stroke="var(--warning)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </svg>
             {completed.map((s, i) => (
               <span
                 key={s.name}
-                className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 translate-y-1/2 rounded-full bg-amber-300 shadow-[0_0_12px_#fcd34d]"
+                className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 translate-y-1/2 rounded-full bg-amber-300 shadow-[0_0_12px_var(--warning)]"
                 style={{ left: `${((i + 0.5) / semesters.length) * 100}%`, bottom: px(s.cumulativeGpa) }}
               />
             ))}
@@ -198,7 +198,7 @@ export default function AcademicRecord() {
                         {course.grade}
                       </span>
                     ) : (
-                      <span className="site-muted shrink-0 rounded-lg bg-violet-500/10 px-3 py-1 text-xs font-medium">
+                      <span className="site-muted shrink-0 rounded-lg bg-[var(--bg-elevated)] px-3 py-1 text-xs font-medium">
                         In progress
                       </span>
                     )}

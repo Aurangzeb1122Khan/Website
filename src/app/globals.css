@@ -1,17 +1,96 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  /* Fonts (loaded via next/font in layout.tsx) */
+  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Canonical color tokens — light theme */
+  --bg-canvas: #f5f6fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --text-primary: #0d1220;
+  --text-secondary: #434c62;
+  --text-muted: #5a6479;
+  --border-subtle: #e1e5ee;
+  --border-control: #68748b;
+  --ring: #1f4fd8;
+  --accent-primary: #1f4fd8;
+  --accent-fill: #1f4fd8;
+  --on-accent: #ffffff;
+  --accent-soft: #e4ecff;
+  --accent-secondary: #5b3fd1;
+  --success: #15803d;
+  --warning: #a15c07;
+  --danger: #c92a2a;
+  --info: #0b66b8;
+
+  /* Soft background variants for status colors (text on them >= 4.5:1) */
+  --success-soft: #ecfdf5;
+  --warning-soft: #fefce8;
+  --danger-soft: #fef2f2;
+  --info-soft: #eff6ff;
+
+  --header-bg: rgba(245, 246, 250, 0.92);
+  --shadow-surface: 0 8px 30px rgba(13, 18, 32, 0.06);
+
+  /* Spacing additions (--space-1,2,3,4,6,8,12 kept in :root/.dark) */
+  --space-5: 20px;
+  --space-10: 40px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* Radius */
+  --radius-pill: 9999px;
+
+  /* Container (defined only; not applied to any component this stage) */
+  --container-max: 72rem;
+  --container-pad: 1.25rem;
+
+  /* Filled-button hover fill (darker than --accent-fill) */
+  --accent-fill-hover: #1e40af;
+
+  /* Neutral ramp remap — static, same in light and dark themes */
+  --color-neutral-50: oklch(98.5% 0.012 265);
+  --color-neutral-100: oklch(97% 0.012 265);
+  --color-neutral-200: oklch(92.2% 0.012 265);
+  --color-neutral-300: oklch(87% 0.012 265);
+  --color-neutral-400: oklch(70.8% 0.012 265);
+  --color-neutral-500: oklch(55.6% 0.012 265);
+  --color-neutral-600: oklch(43.9% 0.012 265);
+  --color-neutral-700: oklch(37.1% 0.012 265);
+  --color-neutral-800: oklch(26.9% 0.012 265);
+  --color-neutral-900: oklch(20.5% 0.012 265);
+  --color-neutral-950: oklch(14.5% 0.012 265);
+
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+}
+
 :root {
   color-scheme: light;
 
-  --background: #f8fafc;
-  --surface: #ffffff;
-  --foreground: #0f172a;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #2563eb;
-  --accent-soft: #dbeafe;
-  --header: rgba(248, 250, 252, 0.92);
+  /* Legacy aliases — deprecated: remove in Stage 5 */
+  --background: var(--bg-canvas); /* deprecated: remove in Stage 5 */
+  --surface: var(--bg-surface); /* deprecated: remove in Stage 5 */
+  --foreground: var(--text-primary); /* deprecated: remove in Stage 5 */
+  --muted: var(--text-muted); /* deprecated: remove in Stage 5 */
+  --border: var(--border-subtle); /* deprecated: remove in Stage 5 */
+  --accent: var(--accent-primary); /* deprecated: remove in Stage 5 */
+  --header: var(--header-bg); /* deprecated: remove in Stage 5 */
+  --shadow-card: var(--shadow-surface); /* deprecated: remove in Stage 5 */
 
   /* DAY 8: LIGHT THEME DESIGN TOKENS */
   --radius-sm: 8px;
@@ -26,24 +105,53 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
-
-  --shadow-card: 0 8px 30px rgba(15, 23, 42, 0.06);
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: #020617;
-  --surface: #0f172a;
-  --foreground: #f8fafc;
-  --muted: #94a3b8;
-  --border: #1e293b;
-  --accent: #60a5fa;
-  --accent-soft: #172554;
-  --header: rgba(2, 6, 23, 0.92);
+  /* Canonical color tokens — dark theme */
+  --bg-canvas: #0b0d12;
+  --bg-surface: #12151c;
+  --bg-elevated: #1a1e28;
+  --text-primary: #f1f3f8;
+  --text-secondary: #b6bece;
+  --text-muted: #8e98ad;
+  --border-subtle: #252b38;
+  --border-control: #667289;
+  --ring: #6ea0ff;
+  --accent-primary: #6ea0ff;
+  --accent-fill: #2b62f0;
+  --on-accent: #ffffff;
+  --accent-soft: #14224a;
+  --accent-secondary: #a89bff;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #ff7a7a;
+  --info: #7dc4ff;
+
+  /* Soft background variants for status colors (dark) */
+  --success-soft: #064e3b;
+  --warning-soft: #451a03;
+  --danger-soft: #450a0a;
+  --info-soft: #1e3a8a;
+
+  --header-bg: rgba(11, 13, 18, 0.92);
+  --shadow-surface: 0 8px 30px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --accent-fill-hover: #1e3a8a;
+
+  /* Legacy aliases — deprecated: remove in Stage 5 */
+  --background: var(--bg-canvas); /* deprecated: remove in Stage 5 */
+  --surface: var(--bg-surface); /* deprecated: remove in Stage 5 */
+  --foreground: var(--text-primary); /* deprecated: remove in Stage 5 */
+  --muted: var(--text-muted); /* deprecated: remove in Stage 5 */
+  --border: var(--border-subtle); /* deprecated: remove in Stage 5 */
+  --accent: var(--accent-primary); /* deprecated: remove in Stage 5 */
+  --header: var(--header-bg); /* deprecated: remove in Stage 5 */
+  --shadow-card: var(--shadow-surface); /* deprecated: remove in Stage 5 */
 
   /* DAY 8: DARK THEME DESIGN TOKENS */
-  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.25);
 }
 
 *,
@@ -60,13 +168,19 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .site-shell {
   min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Base focus ring — applies to every focusable element; components may extend it */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .site-header {
@@ -186,7 +300,8 @@ img {
 }
 
 .nexus-btn-primary:hover {
-  opacity: 0.85;
+  background: var(--accent-fill-hover);
+  border-color: var(--accent-fill-hover);
   transform: translateY(-2px);
 }
 
@@ -246,7 +361,7 @@ img {
 .nexus-input {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--foreground);
@@ -256,8 +371,8 @@ img {
 }
 
 .nexus-input:focus-visible {
-  border-color: var(--accent);
-  outline: 2px solid var(--accent);
+  border-color: var(--ring);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -277,18 +392,18 @@ img {
 }
 
 .nexus-badge-success {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .nexus-badge-warning {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .nexus-badge-info {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--info-soft);
+  color: var(--info);
 }
 
 .nexus-badge-default {
@@ -297,18 +412,18 @@ img {
 }
 
 .dark .nexus-badge-success {
-  background: #14532d;
-  color: #bbf7d0;
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .dark .nexus-badge-warning {
-  background: #78350f;
-  color: #fde68a;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .dark .nexus-badge-info {
-  background: #1e3a8a;
-  color: #bfdbfe;
+  background: var(--info-soft);
+  color: var(--info);
 }
 /* =====================================================================
    NEXUS motion pack
@@ -431,14 +546,14 @@ img {
 .nx-aurora::before {
   top: -25vmax;
   left: -15vmax;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.28), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-primary) 28%, transparent), transparent 65%);
   animation: nx-drift-a 22s ease-in-out infinite alternate;
 }
 
 .nx-aurora::after {
   bottom: -30vmax;
   right: -20vmax;
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.22), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-secondary) 22%, transparent), transparent 65%);
   animation: nx-drift-b 26s ease-in-out infinite alternate;
 }
 
@@ -467,7 +582,7 @@ img {
   transition: opacity 0.3s ease;
   background: radial-gradient(
     320px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(59, 130, 246, 0.2),
+    color-mix(in srgb, var(--accent-primary) 20%, transparent),
     transparent 60%
   );
 }
