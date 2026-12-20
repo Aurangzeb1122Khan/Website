@@ -6,6 +6,7 @@ import {
   validateContact,
   type ContactFormState,
 } from "@/lib/contact-validation";
+import { getIpHash } from "@/lib/request-fingerprint";
 
 const SUCCESS_MESSAGE = "Thank you. Your message has been received.";
 const FAILURE_MESSAGE =
@@ -35,21 +36,52 @@ export async function submitContact(
   try {
     const supabase = createSupabaseServerClient();
 
-    // No .select() on purpose: visitors may INSERT but can never READ messages.
-    const { error } = await supabase.from("contact_messages").insert({
-      name: values.name.trim(),
-      email: values.email.trim(),
-      subject: values.subject.trim(),
-      message: values.message.trim(),
+    // Get IP hash for rate limiting
+    const ipHash = await getIpHash();
+
+    const { data: result, error } = await supabase.rpc("submit_contact_message", {
+      p_name: values.name.trim(),
+      p_email: values.email.trim(),
+      p_subject: values.subject.trim(),
+      p_message: values.message.trim(),
+      p_ip_hash: ipHash,
     });
 
     if (error) {
       console.error("[submitContact] Supabase error:", error.message);
-      return { status: "error", message: FAILURE_MESSAGE, errors: {} };
+      return {
+        status: "error",
+        message: FAILURE_MESSAGE,
+        errors: {},
+      };
+    }
+
+    switch (result) {
+      case "ok":
+        return { status: "success", message: SUCCESS_MESSAGE, errors: {} };
+      case "rate_limited":
+      case "duplicate":
+        return {
+          status: "error",
+          message:
+            "You have sent several messages recently. Please try again later or email me directly.",
+          errors: {},
+        };
+      default:
+        console.error("[submitContact] RPC returned invalid:", result);
+        return {
+          status: "error",
+          message: FAILURE_MESSAGE,
+          errors: {},
+        };
     }
   } catch (err) {
     console.error("[submitContact] Unexpected error:", err);
-    return { status: "error", message: FAILURE_MESSAGE, errors: {} };
+    return {
+      status: "error",
+      message: FAILURE_MESSAGE,
+      errors: {},
+    };
   }
 
   return { status: "success", message: SUCCESS_MESSAGE, errors: {} };

@@ -2,7 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { createSupabaseAuthClient } from "@/lib/supabase-auth";
+import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { env } from "@/lib/env";
 import { isAdmin } from "@/lib/roles";
+import { getIpHash, hmacHex, lower } from "@/lib/request-fingerprint";
 
 export type LoginState = { error: string | null };
 
@@ -20,16 +23,54 @@ export async function login(
     return { error: "Please enter your email and password." };
   }
 
-  const supabase = await createSupabaseAuthClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const supabaseAuth = await createSupabaseAuthClient();
+  const supabase = await createSupabaseServerClient();
+  const ipHash = await getIpHash();
+  const emailLower = lower(email);
+  const keyHash = hmacHex(env.rateLimitSecret, `${emailLower}:${ipHash}`);
+
+  // Fail open on RPC errors, but log server-side so DB issues are visible.
+  let throttled = false;
+  try {
+    const { data: blocked, error: rpcError } = await supabase.rpc(
+      "login_throttle_blocked",
+      { p_key: keyHash }
+    );
+    if (rpcError) {
+      console.error("Login throttle check failed");
+    } else {
+      throttled = Boolean(blocked);
+    }
+  } catch {
+    console.error("Login throttle check threw");
+  }
+
+  if (throttled) {
+    return { error: "Too many attempts. Please wait 15 minutes and try again." };
+  }
+
+  const { data, error } = await supabaseAuth.auth.signInWithPassword({
+    email,
+    password,
+  });
 
   if (error || !data.user) {
+    try {
+      await supabase.rpc("login_throttle_record_failure", { p_key: keyHash });
+    } catch {
+      console.error("Login throttle record failed");
+    }
     return { error: LOGIN_FAILED };
   }
 
   // Authenticated is NOT the same as admin: check permission too.
   if (!isAdmin(data.user)) {
-    await supabase.auth.signOut();
+    try {
+      await supabase.rpc("login_throttle_record_failure", { p_key: keyHash });
+    } catch {
+      console.error("Login throttle record failed");
+    }
+    await supabaseAuth.auth.signOut();
     return { error: LOGIN_FAILED };
   }
 

@@ -20,4 +20,10 @@ export const env = {
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
     );
   },
+  get rateLimitSecret() {
+    return required(
+      "RATE_LIMIT_SECRET",
+      process.env.RATE_LIMIT_SECRET
+    );
+  },
 };

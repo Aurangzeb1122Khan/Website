@@ -1,10 +1,33 @@
 ﻿import { Suspense } from "react";
+import Image from "next/image";
 import { connection } from "next/server";
 import { getProjects } from "@/services/projects";
+import type { NexusProject } from "@/types/project";
 import Reveal from "@/components/motion/Reveal";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import HoverLift from "@/components/motion/HoverLift";
 import Tilt3D from "@/components/motion/Tilt3D";
+
+type ProjectWithProof = NexusProject & {
+  is_public?: boolean;
+  screenshot_path?: string | null;
+  github_url?: string | null;
+  live_url?: string | null;
+  tech_stack?: string[] | null;
+  highlights?: string | null;
+};
+
+function isSafeExternalUrl(url?: string | null): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
 
 function ProjectsFallback() {
   return (
@@ -28,7 +51,11 @@ async function ProjectList() {
     );
   }
 
-  if (result.projects.length === 0) {
+  const visibleProjects = (result.projects as ProjectWithProof[]).filter((project) =>
+    typeof project.is_public === "boolean" ? project.is_public : true
+  );
+
+  if (visibleProjects.length === 0) {
     return (
       <p className="site-muted mt-8 text-sm">
         No projects have been published yet.
@@ -38,28 +65,101 @@ async function ProjectList() {
 
   return (
     <Stagger className="mt-8 grid gap-6 md:grid-cols-2">
-      {result.projects.map((project) => (
-        <StaggerItem key={project.id} className="h-full">
-          <HoverLift className="h-full">
-            <Tilt3D className="h-full">
-              <article className="site-card h-full rounded-xl p-6 hover:transition-colors hover:border-blue-500">
-              {/* TODO(me): add a real screenshot, GitHub link and demo link for each project */}
-              {project.status && (
-                <span className="site-tag rounded-full px-3 py-1 text-xs font-semibold">
-                  {project.status}
-                </span>
-              )}
+      {visibleProjects.map((project) => {
+        const screenshotPath = project.screenshot_path ?? null;
+        const githubHref = isSafeExternalUrl(project.github_url) ? project.github_url : null;
+        const liveHref = isSafeExternalUrl(project.live_url) ? project.live_url : null;
+        const stack = (project.tech_stack ?? []).filter(Boolean);
+        const highlights = project.highlights ?? "";
 
-              <h3 className="mt-5 text-2xl font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">{project.title}</h3>
+        return (
+          <StaggerItem key={project.id} className="h-full">
+            <HoverLift className="h-full">
+              <Tilt3D className="h-full">
+                <article className="site-card flex h-full flex-col justify-between overflow-hidden rounded-xl p-6 transition-colors hover:border-blue-500">
+                  <div>
+                    {screenshotPath && (
+                      <div className="mb-5 relative overflow-hidden rounded-lg border border-gray-200/80 dark:border-gray-800" style={{ height: 240 }}>
+                        <Image
+                          src={screenshotPath}
+                          alt={`${project.title} preview`}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 50vw"
+                          className="object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
 
-              {project.description && (
-                <p className="site-muted mt-4 leading-7 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">{project.description}</p>
-              )}
-              </article>
-            </Tilt3D>
-          </HoverLift>
-        </StaggerItem>
-      ))}
+                    {project.category && (
+                      <span className="mb-3 inline-block rounded-full bg-neutral-800 px-3 py-1 text-xs font-semibold text-neutral-200">
+                        {project.category}
+                      </span>
+                    )}
+
+                    {project.status && (
+                      <span className="mb-3 inline-block rounded-full border border-gray-700 px-3 py-1 text-xs font-semibold text-gray-300">
+                        {project.status}
+                      </span>
+                    )}
+
+                    <h3 className="mt-4 text-2xl font-bold">{project.title}</h3>
+
+                    {project.description && (
+                      <p className="site-muted mt-3 leading-7">
+                        {project.description}
+                      </p>
+                    )}
+
+                    {highlights && (
+                      <p className="mt-4 leading-7 text-neutral-400">{highlights}</p>
+                    )}
+
+                    {stack.length > 0 && (
+                      <ul className="mt-6 flex flex-wrap gap-2" aria-label="Technologies used">
+                        {stack.map((tech) => (
+                          <li
+                            key={tech}
+                            className="rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                          >
+                            {tech}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  {(githubHref || liveHref) && (
+                    <div className="mt-6 flex flex-wrap gap-3 border-t border-gray-200/70 pt-4 dark:border-gray-800">
+                      {githubHref && (
+                        <a
+                          href={githubHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3.5 py-1.5 text-xs font-semibold text-gray-900 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-white dark:hover:bg-gray-800"
+                        >
+                          Source
+                        </a>
+                      )}
+
+                      {liveHref && (
+                        <a
+                          href={liveHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+                        >
+                          Live demo
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </article>
+              </Tilt3D>
+            </HoverLift>
+          </StaggerItem>
+        );
+      })}
     </Stagger>
   );
 }

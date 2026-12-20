@@ -6,8 +6,11 @@ import { semesters } from "@/data/academic";
 import Reveal from "@/components/motion/Reveal";
 
 const completed = semesters.filter((s) => s.status === "completed");
-const latest = completed[completed.length - 1];
-const best = completed.reduce((a, b) => ((b.gpa ?? 0) > (a.gpa ?? 0) ? b : a));
+const latest = completed[completed.length - 1] ?? semesters[0];
+const best =
+  completed.length > 0
+    ? completed.reduce((a, b) => ((b.gpa ?? 0) > (a.gpa ?? 0) ? b : a))
+    : latest;
 const courseCount = completed.reduce((total, s) => total + s.courses.length, 0);
 
 const PLOT = 220; // height in px of a 4.00 GPA
@@ -15,24 +18,38 @@ const DEPTH = 14; // depth of the 3D bars
 const px = (gpa: number | null) => ((gpa ?? 0) / 4) * PLOT;
 
 function gradeStyle(grade: string) {
-  if (grade.startsWith("A")) return "bg-emerald-500/15 text-emerald-600";
-  if (grade.startsWith("B")) return "bg-blue-500/15 text-blue-600";
-  if (grade.startsWith("C")) return "bg-amber-500/15 text-amber-600";
+  const normalized = grade.trim().toUpperCase();
+  if (normalized.startsWith("A")) return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400";
+  if (normalized.startsWith("B")) return "bg-blue-500/15 text-blue-600 dark:text-blue-400";
+  if (normalized.startsWith("C")) return "bg-amber-500/15 text-amber-600 dark:text-amber-400";
   return "bg-gray-500/15 site-muted";
 }
 
 export default function AcademicRecord() {
-  const [selected, setSelected] = useState(latest.name);
+  const [selected, setSelected] = useState(latest?.name ?? "");
   const active = semesters.find((s) => s.name === selected) ?? latest;
 
   const stats = [
-    { label: "Current CGPA", value: latest.cumulativeGpa?.toFixed(2), note: "out of 4.00" },
-    { label: "Best semester GPA", value: best.gpa?.toFixed(2), note: best.name },
-    { label: "Courses completed", value: courseCount, note: `${completed.length} semesters` },
+    {
+      label: "Current CGPA",
+      value: latest?.cumulativeGpa != null ? latest.cumulativeGpa.toFixed(2) : "—",
+      note: "out of 4.00",
+    },
+    {
+      label: "Best semester GPA",
+      value: best?.gpa != null ? best.gpa.toFixed(2) : "—",
+      note: best?.name ?? "",
+    },
+    {
+      label: "Courses completed",
+      value: courseCount,
+      note: `${completed.length} semesters`,
+    },
   ];
 
+  const svgWidth = semesters.length * 100;
   const line = completed
-    .map((s, i) => `${i * 100 + 50},${PLOT - px(s.cumulativeGpa)}`)
+    .map((s, i) => `${(i + 0.5) * 100},${PLOT - px(s.cumulativeGpa)}`)
     .join(" ");
 
   return (
@@ -78,7 +95,7 @@ export default function AcademicRecord() {
 
             <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${semesters.length}, 1fr)` }}>
               {semesters.map((s, i) => {
-                const on = s.name === selected;
+                const on = s.name === active?.name;
                 const done = s.status === "completed";
                 const height = done ? px(s.gpa) : PLOT * 0.5;
                 return (
@@ -88,7 +105,7 @@ export default function AcademicRecord() {
                     onClick={() => setSelected(s.name)}
                     aria-pressed={on}
                     aria-label={done ? `${s.name}, GPA ${s.gpa?.toFixed(2)}` : `${s.name}, in progress`}
-                    className="group relative flex h-full items-end justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-white"
+                    className="group relative flex h-full items-end justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                   >
                     <m.span
                       className={`relative block w-1/2 max-w-14 origin-bottom transition-[filter] group-hover:brightness-125 ${on ? "brightness-125" : "brightness-75"}`}
@@ -101,8 +118,14 @@ export default function AcademicRecord() {
                       {done ? (
                         <>
                           <span className="absolute inset-0 bg-gradient-to-t from-blue-700 to-cyan-400 shadow-[0_0_28px_rgba(56,189,248,0.45)]" />
-                          <span className="absolute left-0 w-full origin-bottom skew-x-[-45deg] bg-cyan-200" style={{ bottom: "100%", height: DEPTH / 2, marginLeft: DEPTH / 4 }} />
-                          <span className="absolute top-0 h-full origin-left skew-y-[-45deg] bg-blue-900" style={{ left: "100%", width: DEPTH / 2, marginTop: -DEPTH / 4 }} />
+                          <span
+                            className="absolute left-0 w-full origin-bottom skew-x-[-45deg] bg-cyan-200"
+                            style={{ bottom: "100%", height: DEPTH / 2, marginLeft: DEPTH / 4 }}
+                          />
+                          <span
+                            className="absolute top-0 h-full origin-left skew-y-[-45deg] bg-blue-900"
+                            style={{ left: "100%", width: DEPTH / 2, marginTop: -DEPTH / 4 }}
+                          />
                         </>
                       ) : (
                         <span className="absolute inset-0 animate-pulse rounded-t border-2 border-dashed border-violet-400 bg-violet-500/10 motion-reduce:animate-none" />
@@ -117,7 +140,7 @@ export default function AcademicRecord() {
             </div>
 
             <svg
-              viewBox={`0 0 ${semesters.length * 100} ${PLOT}`}
+              viewBox={`0 0 ${svgWidth} ${PLOT}`}
               preserveAspectRatio="none"
               className="pointer-events-none absolute inset-0 h-full w-full"
               aria-hidden="true"
@@ -135,37 +158,56 @@ export default function AcademicRecord() {
 
           <div className="mt-4 grid text-center" style={{ gridTemplateColumns: `repeat(${semesters.length}, 1fr)` }}>
             {semesters.map((s) => (
-              <div key={s.name} className={s.name === selected ? "text-white" : "text-white/60"}>
+              <div key={s.name} className={s.name === active?.name ? "text-white" : "text-white/60"}>
                 <p className="text-[11px] font-semibold sm:text-sm">{s.name}</p>
                 <p className="text-[10px] text-amber-300/80 sm:text-xs">
-                  {s.cumulativeGpa === null ? "In progress" : `CGPA ${s.cumulativeGpa.toFixed(2)}`}
+                  {s.cumulativeGpa == null ? "In progress" : `CGPA ${s.cumulativeGpa.toFixed(2)}`}
                 </p>
               </div>
             ))}
           </div>
         </div>
 
-        <m.div
-          key={selected}
-          className="site-card mt-6 rounded-2xl p-6"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <h3 className="text-xl font-bold" aria-live="polite">
-            {active.name}
-            {active.status !== "completed" && <span className="site-muted text-sm"> · results awaited</span>}
-          </h3>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {active.courses.map((course) => (
-              <li key={course.name} className="site-border flex items-center justify-between gap-3 rounded-xl border p-4 text-sm">
-                <span>{course.name}</span>
-                <span className={`shrink-0 rounded-lg px-3 py-1 font-bold ${gradeStyle(course.grade)}`}>
-                  {course.grade}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </m.div>
+        {active && (
+          <m.div
+            key={active.name}
+            className="site-card mt-6 rounded-2xl p-6"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-xl font-bold" aria-live="polite">
+                {active.name}
+                {active.status !== "completed" && <span className="site-muted text-sm"> · results awaited</span>}
+              </h3>
+              <span className="site-muted text-xs">
+                {active.courses.length} {active.courses.length === 1 ? "course" : "courses"}
+              </span>
+            </div>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {active.courses.map((course) => {
+                const hasGrade = Boolean(course.grade && course.grade.trim() && course.grade.trim() !== "—");
+                return (
+                  <li
+                    key={course.name}
+                    className="site-border flex items-center justify-between gap-3 rounded-xl border p-4 text-sm"
+                  >
+                    <span>{course.name}</span>
+                    {hasGrade ? (
+                      <span className={`shrink-0 rounded-lg px-3 py-1 font-bold ${gradeStyle(course.grade!)}`}>
+                        {course.grade}
+                      </span>
+                    ) : (
+                      <span className="site-muted shrink-0 rounded-lg bg-violet-500/10 px-3 py-1 text-xs font-medium">
+                        In progress
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </m.div>
+        )}
       </div>
     </section>
   );

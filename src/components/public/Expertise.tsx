@@ -1,5 +1,6 @@
 import Reveal from "@/components/motion/Reveal";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
+import HoverLift from "@/components/motion/HoverLift";
 
 const skills = [
   {
@@ -40,26 +41,25 @@ export default function Expertise() {
 
         <Stagger className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {skills.map((skill) => (
-            <StaggerItem key={skill.category} className="hover:scale-105 transition-transform duration-200">
-              <div
-                key={skill.category}
-                className="site-card rounded-xl p-6"
-              >
-                <h3 className="mb-4 text-xl font-semibold">
-                  {skill.category}
-                </h3>
+            <StaggerItem key={skill.category} className="h-full">
+              <HoverLift className="h-full">
+                <div className="site-card flex h-full flex-col rounded-xl p-6 transition-colors hover:border-blue-500/40">
+                  <h3 className="mb-4 text-xl font-semibold">
+                    {skill.category}
+                  </h3>
 
-                <div className="flex flex-wrap gap-2">
-                  {skill.items.map((item) => (
-                    <span
-                      key={item}
-                      className="site-tag rounded-full px-3 py-2 text-sm"
-                    >
-                      {item}
-                    </span>
-                  ))}
+                  <ul className="flex flex-wrap gap-2" aria-label={`${skill.category} technologies`}>
+                    {skill.items.map((item) => (
+                      <li
+                        key={item}
+                        className="site-tag rounded-full px-3 py-2 text-sm"
+                      >
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              </div>
+              </HoverLift>
             </StaggerItem>
           ))}
         </Stagger>

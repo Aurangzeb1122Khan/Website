@@ -72,7 +72,7 @@ export default function Education() {
 
               return (
                 <article
-                  key={item.qualification}
+                  key={`${item.qualification}-${name}`}
                   className="site-card rounded-xl p-6 transition-colors hover:border-blue-500"
                 >
                   <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -108,8 +108,8 @@ export default function Education() {
                               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${place.city}`)}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              aria-label={`View ${name} on map`}
-                              className="site-accent underline focus-visible:outline-2 focus-visible:outline-blue-500"
+                              aria-label={`View ${name} on map (opens in new tab)`}
+                              className="site-accent underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
                             >
                               View on map
                             </a>
