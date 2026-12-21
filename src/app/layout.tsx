@@ -86,7 +86,6 @@ export const metadata: Metadata = {
     description:
       "Portfolio of Aurang Zeb, a BS Artificial Intelligence student specializing in AI/ML, software development, and full-stack web engineering.",
     siteName: "Aurang Zeb Portfolio",
-    images: [{ url: "/opengraph-image" }],
   },
   twitter: {
     card: "summary_large_image",
