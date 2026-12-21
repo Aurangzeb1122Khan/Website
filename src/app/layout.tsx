@@ -3,7 +3,19 @@ import { Inter, Sora } from "next/font/google";
 import ThemeProvider from "@/components/providers/ThemeProvider";
 import MotionProvider from "@/components/motion/MotionProvider";
 import ScrollProgress from "@/components/motion/ScrollProgress";
+import { site } from "@/config/site";
 import "./globals.css";
+
+function jsonLdPerson(): string {
+  const person = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: "Aurang Zeb",
+    url: siteOrigin(),
+    sameAs: [site.linkedIn, site.github],
+  };
+  return JSON.stringify(person).replace(/</g, "\\u003c");
+}
 
 const sora = Sora({
   variable: "--font-sora",
@@ -17,26 +29,40 @@ const inter = Inter({
   display: "swap",
 });
 
+function siteOrigin(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL;
+  const fallback = "http://localhost:3000";
+  if (!raw) {
+    if (process.env.NODE_ENV === "production") {
+      // TODO(me): set the final production domain in NEXT_PUBLIC_SITE_URL
+      throw new Error(
+        "Missing environment variable NEXT_PUBLIC_SITE_URL. Add it to .env.local and restart the dev server."
+      );
+    }
+    return fallback;
+  }
+  try {
+    new URL(raw);
+  } catch {
+    if (process.env.NODE_ENV === "production") {
+      // TODO(me): set the final production domain in NEXT_PUBLIC_SITE_URL
+      throw new Error(
+        `Invalid environment variable NEXT_PUBLIC_SITE_URL: "${raw}" is not a valid URL.`
+      );
+    }
+    return fallback;
+  }
+  return raw;
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteOrigin()),
   title: {
     default: "Aurang Zeb | AI & Software Developer",
     template: "%s | Aurang Zeb",
   },
   description:
     "Portfolio of Aurang Zeb, a BS Artificial Intelligence student at Sir Syed CASE Institute of Technology, Islamabad. Specializing in AI/ML, software development, and full-stack web engineering.",
-  keywords: [
-    "Aurang Zeb",
-    "AI Developer",
-    "Software Engineer",
-    "Machine Learning",
-    "Artificial Intelligence",
-    "Portfolio",
-    "Next.js",
-    "React",
-    "TypeScript",
-    "Supabase",
-  ],
   authors: [{ name: "Aurang Zeb" }],
   robots: {
     index: true,
@@ -49,6 +75,9 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -57,8 +86,16 @@ export const metadata: Metadata = {
     description:
       "Portfolio of Aurang Zeb, a BS Artificial Intelligence student specializing in AI/ML, software development, and full-stack web engineering.",
     siteName: "Aurang Zeb Portfolio",
+    images: [{ url: "/opengraph-image" }],
   },
-  };
+  twitter: {
+    card: "summary_large_image",
+    title: "Aurang Zeb | AI & Software Developer",
+    description:
+      "Portfolio of Aurang Zeb, a BS Artificial Intelligence student specializing in AI/ML, software development, and full-stack web engineering.",
+    images: ["/opengraph-image"],
+  },
+};
 
 export default function RootLayout({
   children,
@@ -79,6 +116,10 @@ export default function RootLayout({
         <ThemeProvider>
           <MotionProvider>{children}</MotionProvider>
         </ThemeProvider>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdPerson() }}
+        />
       </body>
     </html>
   );
