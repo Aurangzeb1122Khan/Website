@@ -225,14 +225,6 @@ body {
   opacity: 0.75;
 }
 
-.academic-bar {
-  background: var(--accent);
-}
-
-.academic-line {
-  stroke: var(--accent);
-}
-
 ::selection {
   background: var(--accent);
   color: white;
@@ -305,16 +297,6 @@ img {
   transform: translateY(-2px);
 }
 
-.nexus-btn-secondary {
-  background: var(--surface);
-  color: var(--foreground);
-  border: 1px solid var(--border);
-}
-
-.nexus-btn-secondary:hover {
-  border-color: var(--accent);
-}
-
 .nexus-btn:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
@@ -352,11 +334,6 @@ img {
   max-width: 680px;
 }
 
-.nexus-section {
-  padding-top: 80px;
-  padding-bottom: 80px;
-}
-
 /* NEXUS INPUT SYSTEM */
 .nexus-input {
   width: 100%;
@@ -380,51 +357,6 @@ img {
   color: var(--muted);
 }
 
-/* NEXUS BADGE SYSTEM */
-.nexus-badge {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.nexus-badge-success {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.nexus-badge-warning {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.nexus-badge-info {
-  background: var(--info-soft);
-  color: var(--info);
-}
-
-.nexus-badge-default {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.dark .nexus-badge-success {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.dark .nexus-badge-warning {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.dark .nexus-badge-info {
-  background: var(--info-soft);
-  color: var(--info);
-}
 /* =====================================================================
    NEXUS motion pack
    Everything below is pure CSS and is switched off for visitors who
@@ -448,45 +380,6 @@ img {
 .show-intro .nx-intro {
   display: flex;
   animation: nx-curtain 0.7s cubic-bezier(0.76, 0, 0.24, 1) 1.1s forwards;
-}
-
-.nx-intro-word {
-  display: flex;
-  overflow: hidden;
-  padding: 0 0.1em;
-  font-size: clamp(2.75rem, 11vw, 6.5rem);
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  line-height: 1.1;
-  color: var(--foreground);
-}
-
-.nx-intro-word span {
-  display: inline-block;
-  transform: translateY(115%);
-  animation: nx-letter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
-  animation-delay: calc(var(--i) * 70ms + 100ms);
-}
-
-.nx-intro-word span:last-child {
-  color: var(--accent, #3b82f6);
-}
-
-.nx-intro-line {
-  height: 2px;
-  width: min(14rem, 50vw);
-  background: var(--accent, #3b82f6);
-  transform: scaleX(0);
-  transform-origin: left;
-  animation: nx-line 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.35s forwards;
-}
-
-@keyframes nx-letter {
-  to { transform: translateY(0); }
-}
-
-@keyframes nx-line {
-  to { transform: scaleX(1); }
 }
 
 @keyframes nx-curtain {
@@ -563,36 +456,6 @@ img {
 
 @keyframes nx-drift-b {
   to { transform: translate3d(-12vmax, -8vmax, 0) scale(1.1); }
-}
-
-/* ---- Spotlight glow that follows the mouse (add class "nx-spotlight" to a card) ---- */
-.nx-spotlight {
-  position: relative;
-  isolation: isolate;
-}
-
-.nx-spotlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  background: radial-gradient(
-    320px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in srgb, var(--accent-primary) 20%, transparent),
-    transparent 60%
-  );
-}
-
-.nx-spotlight:hover::before {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .nx-spotlight::before { display: none; }
 }
 
 /* ---- Respect "reduce motion" ---- */

@@ -1,6 +1,6 @@
 "use server";
 
-import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { createSupabaseServiceClient } from "@/lib/supabase-service";
 import {
   readContactFields,
   validateContact,
@@ -34,12 +34,12 @@ export async function submitContact(
   }
 
   try {
-    const supabase = createSupabaseServerClient();
+    const supabase = createSupabaseServiceClient();
 
     // Get IP hash for rate limiting
     const ipHash = await getIpHash();
 
-    const { data: result, error } = await supabase.rpc("submit_contact_message", {
+    const { data: result, error } = await supabase.rpc("submit_contact_message_v2", {
       p_name: values.name.trim(),
       p_email: values.email.trim(),
       p_subject: values.subject.trim(),

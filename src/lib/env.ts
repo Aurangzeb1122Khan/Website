@@ -20,6 +20,12 @@ export const env = {
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
     );
   },
+  get supabaseServiceRoleKey() {
+    return required(
+      "SUPABASE_SERVICE_ROLE_KEY",
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+  },
   get rateLimitSecret() {
     return required(
       "RATE_LIMIT_SECRET",
