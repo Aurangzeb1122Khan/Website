@@ -235,9 +235,9 @@ The following from `docs/project-status/phase-2-completion.md` are superseded by
 
 - [x] Apply `migrations/007_security_constraints.sql` / verify live DB tables (`contact_messages`, `login_attempts`)
 - [ ] Change `sslmode=require` → `sslmode=verify-full` in `DATABASE_URL` (and `DIRECT_URL` if present) in `.env.local`
-- [ ] Decide whether to delete `migrations/006_initial_postgres_schema.sq` (accidental duplicate, differs from `.sql`)
-- [ ] Decide whether to remove the unused Supabase env getters in `src/lib/env.ts` (+ their tests in `env.test.ts`) and the unused `secureCookieOptions` in `src/lib/auth-cookies.ts`
-- [ ] Decide whether to keep or remove temporary `scripts/apply-migration-007.mjs`
+- [ ] Note: `migrations/006_initial_postgres_schema.sq` does not exist in the working tree (only `.sql` exists)
+- [x] Removed unused `directUrl` and `sessionSecret` getters from `src/lib/env.ts` and their tests in `src/lib/env.test.ts`
+- [x] Removed unused `secureCookieOptions` function and `SessionCookieOptions` interface from `src/lib/auth-cookies.ts` (file deleted)
 - [x] Run Vitest (`npx vitest run`) — 69/69 pass
 - [x] Run Playwright e2e (`npm run test:e2e`) — 13/13 pass
 

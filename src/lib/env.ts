@@ -11,12 +11,6 @@ export const env = {
   get databaseUrl() {
     return required("DATABASE_URL", process.env.DATABASE_URL);
   },
-  get directUrl() {
-    return required("DIRECT_URL", process.env.DIRECT_URL);
-  },
-  get sessionSecret() {
-    return required("SESSION_SECRET", process.env.SESSION_SECRET);
-  },
   get rateLimitSecret() {
     return required(
       "RATE_LIMIT_SECRET",
