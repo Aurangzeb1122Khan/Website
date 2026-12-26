@@ -30,20 +30,26 @@ export default function ContactForm() {
     submitContact,
     initialContactState
   );
-  // Errors found in the browser before sending. null = show the server's errors.
-  const [clientErrors, setClientErrors] = useState<ContactErrors | null>(null);
+  // Store the server state reference alongside client errors so stale client
+  // errors automatically disappear as soon as a new server response arrives.
+  const [clientErrorState, setClientErrorState] = useState<{
+    forState: typeof state;
+    errors: ContactErrors;
+  } | null>(null);
 
-  const errors = clientErrors ?? state.errors;
+  const errors =
+    clientErrorState && clientErrorState.forState === state
+      ? clientErrorState.errors
+      : state.errors;
 
-  // Clear the fields only after the server confirmed success.
+  // Sync DOM resets after the server confirms success.
   useEffect(() => {
-    if (state.status === "success") {
-      formRef.current?.reset();
-      setClientErrors(null);
-      const honeypot = formRef.current?.elements.namedItem("website");
-      if (honeypot instanceof HTMLInputElement) {
-        honeypot.value = "";
-      }
+    if (state.status !== "success") return;
+
+    formRef.current?.reset();
+    const honeypot = formRef.current?.elements.namedItem("website");
+    if (honeypot instanceof HTMLInputElement) {
+      honeypot.value = "";
     }
   }, [state]);
 
@@ -55,14 +61,14 @@ export default function ContactForm() {
     const found = validateContact(readContactFields(formData));
 
     if (Object.keys(found).length > 0) {
-      setClientErrors(found);
+      setClientErrorState({ forState: state, errors: found });
       const firstInvalid = Object.keys(found)[0];
       const element = formRef.current?.elements.namedItem(firstInvalid);
       if (element instanceof HTMLElement) element.focus();
       return;
     }
 
-    setClientErrors(null);
+    setClientErrorState(null);
     startTransition(() => formAction(formData));
   }
 
