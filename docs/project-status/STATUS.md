@@ -1,28 +1,30 @@
 # NEXUS — Project Status & Implementation Plan (single source of truth)
 
-**Status:** Phase 2 migration complete — app runs on Prisma Postgres + cookie auth (Supabase removed from code)  
-**Date:** 2026-12-24  
+**Status:** Phase 2 migration complete & verified — app runs on Prisma Postgres + cookie auth (Supabase removed from code)  
+**Date:** 2026-12-26  
 **Supersedes:** `docs/project-status/phase-2-completion.md` (Phase 2 checkpoint — kept for history only; its "Phase 3 not started / Supabase unchanged" notes are replaced by this plan)
 
 ---
 
 ## Where things stand
 
-**Phase 2 (Postgres migration) is complete in code.** The app no longer imports `@supabase/*` anywhere in `src/`; the Supabase client files, RPC calls and npm packages are gone. Data access goes through one shared `pg` Pool (`src/lib/postgres.ts`), auth through custom cookie sessions (`sessions` + `admin_users` tables), and rate limiting/duplicate detection through the TypeScript service layer (`src/lib/rate-limit.ts`) using `pg_advisory_xact_lock` inside a single transaction.
+**Phase 2 (Postgres migration) is complete in code and verified end-to-end.** The app no longer imports `@supabase/*` anywhere in `src/`; the Supabase client files, RPC calls and npm packages are gone. Data access goes through one shared `pg` Pool (`src/lib/postgres.ts`), auth through custom cookie sessions (`sessions` + `admin_users` tables), and rate limiting/duplicate detection through the TypeScript service layer (`src/lib/rate-limit.ts`) using `pg_advisory_xact_lock` inside a single transaction.
 
-Verified on branch `phase-2-postgres-migration`:
-- `npm run lint` — pass
+Verified on branch `phase-2-postgres-migration` (as of 2026-12-26):
+- `npm run lint` — pass (0 errors/warnings)
 - `npx tsc --noEmit` — pass
 - `npm run build` — pass (`/admin/messages` and other dynamic routes build as Partial Prerender)
-- `npm run test` (Vitest) — 68/68 pass across 6 files
-- `npm run test:e2e` (Playwright) — 12/12 pass across 2 specs (`home.spec.ts`, `contact.spec.ts`)
+- `npx vitest run` — 69/69 pass across 7 files (includes `rate-limit.test.ts` regression coverage)
+- `npm run test:e2e` (Playwright) — 13/13 pass across 2 specs (`home.spec.ts`, `contact.spec.ts`, including short-message submission)
+- Manual runtime verification — live Postgres persistence confirmed in `contact_messages` (with `ip_hash` populated) and `/admin`; `src/app/actions/auth.ts` advisory locks updated to `pg_advisory_xact_lock(hashtext($1)::bigint)` with commit/rollback cleanup (login/logout verified with zero `pg_advisory_xact_lock` errors); `ContactForm.tsx` honeypot hardened against autofill (`left-[-9999px]`, `autoComplete="new-password"`, `data-lpignore`, `data-1p-ignore`, `data-form-type="other"`) and `clientErrorState` replaces synchronous `setState` in `useEffect`; `/admin/messages` manual refresh flow verified.
 
 Note: the dev server warns that `sslmode=require` is treated as an alias for `verify-full`. Changing to `sslmode=verify-full` in `.env.local` removes the warning and pins the behavior before pg v9.
 
 Details of the migrated steps and decisions: see `docs/project-status/phase-2-plan.md`.
 
 **Still pending user action:**
-- Apply `migrations/007_security_constraints.sql` to the live Prisma Postgres DB (idempotent; adds CHECK constraints on `contact_messages` / `nexus_projects`, reconciles `login_attempts` for `rate-limit.ts`).
+- Confirm cleanup decision for temporary `scripts/apply-migration-007.mjs` (keep or remove).
+- Commit final `phase-2-postgres-migration` changes locally (without pushing).
 - Change `sslmode=require` → `sslmode=verify-full` in `DATABASE_URL` and `DIRECT_URL` in `.env.local`.
 - Decide whether to delete the accidental duplicate `migrations/006_initial_postgres_schema.sq`.
 - Decide whether to drop the now-unused Supabase env getters in `src/lib/env.ts` (nothing imports them) and the unused `secureCookieOptions` in `src/lib/auth-cookies.ts`.
@@ -41,7 +43,7 @@ Details of the migrated steps and decisions: see `docs/project-status/phase-2-pl
 
 > **Status key:** ✅ done · ⏳ in progress · ⬜ not started
 >
-> The phases below were executed as one combined Phase 2 migration (see `phase-2-plan.md`). Status as of 2026-12-24:
+> The phases below were executed as one combined Phase 2 migration (see `phase-2-plan.md`). Status as of 2026-12-26:
 > P0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8+ ⬜ (on request only)
 
 ### P0 — Audit current Supabase position (read-only, no code changes) ✅
@@ -120,7 +122,7 @@ Goal: inventory everything that touches Supabase so Phase 1 has a complete targe
 
 ### Phase 3 — Backend: cookie auth & admin gate ✅
 
-**3.1 `src/app/actions/auth.ts` ✅** — `login` (verify vs `admin_users`, set signed cookie), `logout` (clear cookie, delete session row). Cookie: httpOnly, sameSite=lax, secure in prod, signed with `SESSION_SECRET`
+**3.1 `src/app/actions/auth.ts` ✅** — `login` (verify vs `admin_users`, set signed cookie), `logout` (clear cookie, delete session row). Cookie: httpOnly, sameSite=lax, secure in prod, signed with `SESSION_SECRET`; advisory locks updated to `pg_advisory_xact_lock(hashtext($1)::bigint)`
 
 **3.2 `src/lib/auth.ts` ✅** — `requireAdmin()`: read session cookie, validate vs `sessions` table, check `admin_users.role === "admin"`, redirect to /login if not admin
 
@@ -128,7 +130,7 @@ Goal: inventory everything that touches Supabase so Phase 1 has a complete targe
 
 **3.4 `src/proxy.ts` ✅** — middleware session refresh validates cookie vs PostgreSQL `sessions` table; protect /admin and /login
 
-**Verification:** ✅ lint, tsc, build pass; manual login / /admin redirect / session persistence
+**Verification:** ✅ lint, tsc, build pass; manual login / logout / `/admin` redirect / session persistence
 
 ---
 
@@ -159,11 +161,11 @@ Goal: inventory everything that touches Supabase so Phase 1 has a complete targe
 
 ### Phase 6 — Frontend integration ✅
 
-**6.1 Repoint forms/actions ✅** to new backend (all already use Server Actions; only the underlying client changes)
+**6.1 Repoint forms/actions ✅** to new backend (all already use Server Actions; only the underlying client changes); hardened `ContactForm.tsx` honeypot and `clientErrorState`
 
 **6.2 Remove Supabase imports ✅** — grep `@supabase/supabase-js`, `@supabase/ssr` across `src/` → zero remaining (packages uninstalled; `src/lib/supabase-*.ts` deleted; `src/lib/contact-action.test.ts` rewritten for pg)
 
-**Verification:** ✅ lint, tsc, build pass; Vitest full suite (68/68); Playwright 12/12
+**Verification:** ✅ lint, tsc, build pass; Vitest full suite (69/69); Playwright 13/13
 
 ---
 
@@ -231,10 +233,12 @@ The following from `docs/project-status/phase-2-completion.md` are superseded by
 
 ## Open items after Phase 2 (user actions / decisions)
 
-- [ ] Apply `migrations/007_security_constraints.sql` to the live Prisma Postgres DB (idempotent; Prisma Console SQL editor or `psql $DATABASE_URL -f migrations/007_security_constraints.sql`)
+- [x] Apply `migrations/007_security_constraints.sql` / verify live DB tables (`contact_messages`, `login_attempts`)
 - [ ] Change `sslmode=require` → `sslmode=verify-full` in `DATABASE_URL` (and `DIRECT_URL` if present) in `.env.local`
 - [ ] Decide whether to delete `migrations/006_initial_postgres_schema.sq` (accidental duplicate, differs from `.sql`)
 - [ ] Decide whether to remove the unused Supabase env getters in `src/lib/env.ts` (+ their tests in `env.test.ts`) and the unused `secureCookieOptions` in `src/lib/auth-cookies.ts`
-- [x] Run Playwright e2e (`npm run test:e2e`) — 12/12 pass
+- [ ] Decide whether to keep or remove temporary `scripts/apply-migration-007.mjs`
+- [x] Run Vitest (`npx vitest run`) — 69/69 pass
+- [x] Run Playwright e2e (`npm run test:e2e`) — 13/13 pass
 
-Phase 2 migration is complete in code. Phase 3+ below is the original plan retained for reference; its work (auth, contact, projects, cleanup, SEO) was delivered as part of the combined Phase 2 migration.
+Phase 2 migration is complete in code and verified. Phase 3+ above is the original plan retained for reference; its work (auth, contact, projects, cleanup, SEO) was delivered as part of the combined Phase 2 migration.

@@ -31,8 +31,10 @@ export async function login(
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    // Lock 1: prevent concurrent rate limit checks for this key
-    await client.query("SELECT pg_advisory_xact_lock(1, $1::bigint)", [keyHash]);
+    // Lock: prevent concurrent rate limit checks for this key
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", [
+      `login_rate:${keyHash}`,
+    ]);
 
     // Check if already blocked
     const { rows: blocked } = await client.query<{ blocked: boolean }>(
@@ -41,13 +43,14 @@ export async function login(
     );
 
     throttled = blocked.length > 0 && blocked[0].blocked;
-
-    if (throttled) {
-      await client.query("COMMIT");
-    }
+    await client.query("COMMIT");
   } catch (err) {
     console.error("Login rate limit check failed:", err);
-    await client.query("ROLLBACK");
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // Ignore rollback errors if transaction never started
+    }
   } finally {
     client.release();
   }
@@ -98,7 +101,9 @@ async function recordLoginFailure(keyHash: string) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(2, $1::bigint)", [keyHash]);
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", [
+      `login_fail:${keyHash}`,
+    ]);
 
     // Increment failed count
     await client.query(
@@ -127,7 +132,11 @@ async function recordLoginFailure(keyHash: string) {
     await client.query("COMMIT");
   } catch (err) {
     console.error("Login throttle record failed:", err);
-    await client.query("ROLLBACK");
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // Ignore rollback errors if transaction never started
+    }
   } finally {
     client.release();
   }
@@ -137,7 +146,9 @@ async function recordLoginSuccess(keyHash: string) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(3, $1::bigint)", [keyHash]);
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", [
+      `login_success:${keyHash}`,
+    ]);
 
     // Reset failed count on successful login
     await client.query(
@@ -148,7 +159,11 @@ async function recordLoginSuccess(keyHash: string) {
     await client.query("COMMIT");
   } catch (err) {
     console.error("Login success record failed:", err);
-    await client.query("ROLLBACK");
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // Ignore rollback errors if transaction never started
+    }
   } finally {
     client.release();
   }
