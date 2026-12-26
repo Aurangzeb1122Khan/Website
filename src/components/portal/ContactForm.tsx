@@ -82,7 +82,7 @@ export default function ContactForm() {
       {/* Honeypot: hidden from people and screen readers; bots tend to fill it. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+        className="pointer-events-none absolute left-[-9999px] h-0 w-0 overflow-hidden opacity-0"
       >
         <input
           type="text"
