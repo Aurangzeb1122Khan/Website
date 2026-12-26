@@ -1,20 +1,37 @@
 # NEXUS — Project Status & Implementation Plan (single source of truth)
 
-**Status:** Active plan — backend-first migration away from Supabase  
-**Date:** 2026-12-23  
+**Status:** Phase 2 migration complete — app runs on Prisma Postgres + cookie auth (Supabase removed from code)  
+**Date:** 2026-12-24  
 **Supersedes:** `docs/project-status/phase-2-completion.md` (Phase 2 checkpoint — kept for history only; its "Phase 3 not started / Supabase unchanged" notes are replaced by this plan)
 
 ---
 
 ## Where things stand
 
-Phase 2 is complete and verified (53/53 Vitest, lint pass, typecheck pass, build pass, 5/5 Playwright). Phase 3 has not started. The repo currently runs on Supabase, whose free tier goes inactive after inactivity — that is the problem this plan fixes.
+**Phase 2 (Postgres migration) is complete in code.** The app no longer imports `@supabase/*` anywhere in `src/`; the Supabase client files, RPC calls and npm packages are gone. Data access goes through one shared `pg` Pool (`src/lib/postgres.ts`), auth through custom cookie sessions (`sessions` + `admin_users` tables), and rate limiting/duplicate detection through the TypeScript service layer (`src/lib/rate-limit.ts`) using `pg_advisory_xact_lock` inside a single transaction.
 
-**Decision:** Migrate to **Oracle Cloud Always Free** ARM VM running self-managed PostgreSQL, with custom cookie-based auth. No BaaS, no sleep-after-inactivity.
+Verified on branch `phase-2-postgres-migration`:
+- `npm run lint` — pass
+- `npx tsc --noEmit` — pass
+- `npm run build` — pass (`/admin/messages` and other dynamic routes build as Partial Prerender)
+- `npm run test` (Vitest) — 68/68 pass across 6 files
+- `npm run test:e2e` (Playwright) — 12/12 pass across 2 specs (`home.spec.ts`, `contact.spec.ts`)
+
+Note: the dev server warns that `sslmode=require` is treated as an alias for `verify-full`. Changing to `sslmode=verify-full` in `.env.local` removes the warning and pins the behavior before pg v9.
+
+Details of the migrated steps and decisions: see `docs/project-status/phase-2-plan.md`.
+
+**Still pending user action:**
+- Apply `migrations/007_security_constraints.sql` to the live Prisma Postgres DB (idempotent; adds CHECK constraints on `contact_messages` / `nexus_projects`, reconciles `login_attempts` for `rate-limit.ts`).
+- Change `sslmode=require` → `sslmode=verify-full` in `DATABASE_URL` and `DIRECT_URL` in `.env.local`.
+- Decide whether to delete the accidental duplicate `migrations/006_initial_postgres_schema.sq`.
+- Decide whether to drop the now-unused Supabase env getters in `src/lib/env.ts` (nothing imports them) and the unused `secureCookieOptions` in `src/lib/auth-cookies.ts`.
+
+**Decision:** Migrate to **Prisma Postgres Free** managed PostgreSQL, with custom cookie-based auth. No BaaS, no sleep-after-inactivity, no idle reclamation.
 
 **Scope:** Existing features first (contact form, admin dashboard for projects/messages, login, SEO), then new features phase-by-phase on request. Core first; more later if wished.
 
-**Auth:** Keep cookie-based sessions (current model), reimplemented without Supabase Auth.
+**Auth:** Keep cookie-based sessions (current model), reimplemented without Supabase Auth. Cookie holds a random token; the DB stores only its SHA-256 hash in `sessions.id`.
 
 **Phase 1 feature:** Contact form + messages (most complete backend flow already in place).
 
@@ -22,7 +39,12 @@ Phase 2 is complete and verified (53/53 Vitest, lint pass, typecheck pass, build
 
 ## Full plan: P0 → launch
 
-### P0 — Audit current Supabase position (read-only, no code changes)
+> **Status key:** ✅ done · ⏳ in progress · ⬜ not started
+>
+> The phases below were executed as one combined Phase 2 migration (see `phase-2-plan.md`). Status as of 2026-12-24:
+> P0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8+ ⬜ (on request only)
+
+### P0 — Audit current Supabase position (read-only, no code changes) ✅
 
 Goal: inventory everything that touches Supabase so Phase 1 has a complete target list.
 
@@ -59,109 +81,103 @@ Goal: inventory everything that touches Supabase so Phase 1 has a complete targe
 
 **P0.5 — New env vars (document only, do not read `.env.local`)**
 - Remove: `supabaseUrl`, `supabasePublishableKey`, `supabaseServiceRoleKey`
-- Add: `DATABASE_URL` (PostgreSQL on Oracle VM), `SESSION_SECRET` (cookie signing)
+- Add: `DATABASE_URL` (Prisma Postgres connection string with pooled/prisma-accelerate endpoint), `SESSION_SECRET` (cookie signing)
 - Keep: `rateLimitSecret`, `NEXT_PUBLIC_SITE_URL`
 
 **P0.6 — Output:** One-page "Supabase dependency map" listing every `@supabase/supabase-js` / `@supabase/ssr` import, every RPC, every env var to replace. This is the Phase 1 target list.
 
 ---
 
-### Phase 1 — Infrastructure: Oracle VM + PostgreSQL
+### Phase 1 — Infrastructure: Prisma Postgres Free ✅
 
-**1.1 Provision Oracle Always Free ARM VM**
-- Always Free ARM Ampere A1 Compute (up to 4 OCPUs, 24 GB RAM), Ubuntu LTS
-- VCN: allow inbound port 5432 restricted to Next.js server / your IP (or SSH tunnel)
-- Boot volume storage (~200 GB always-free block volume)
-- Oracle free resources do **not** sleep after inactivity
+**1.1 Create Prisma Postgres database ✅**
+- ✅ Prisma Postgres Free plan: 2 GB storage, 200k ops/month, no credit card required
+- ✅ **No auto-pause:** idle clusters stay active — no sleep-after-inactivity
+- ✅ Get connection string from Prisma Console; use the pooled/prisma-accelerate endpoint
 
-**1.2 Install & secure PostgreSQL**
-- Install PostgreSQL on VM, create `nexus` database + app user
-- `pg_hba.conf`: password/scram auth; `postgresql.conf`: listen_addresses
-- Firewall: Oracle security lists + OS ufw, restrict 5432
+**1.2 Initial schema ✅**
+- ✅ Tables: `contact_messages`, `nexus_projects`, `admin_users`, `sessions` (cookie auth)
+- ✅ Indexes for rate-limiting (ip hash, email+message, timestamps)
+- ✅ App-level access control in code (RLS not available; handled in TypeScript)
 
-**1.3 Initial schema**
-- Tables: `contact_messages`, `projects`, `admin_users`, `sessions` (cookie auth)
-- Indexes for rate-limiting (ip hash, email+message, timestamps)
-- App-level access control in code (RLS optional later)
-
-**1.4 Verify connection** from local Next.js to Oracle VM PostgreSQL (temporary test, not committed)
+**1.3 Verify connection** from local Next.js to Prisma Postgres ✅ (temporary test, not committed)
 
 ---
 
-### Phase 2 — Backend foundation: replace Supabase clients
+### Phase 2 — Backend foundation: replace Supabase clients ✅
 
-**2.1 `src/lib/env.ts`** — remove Supabase vars, add `DATABASE_URL` (required) + `SESSION_SECRET` (required), keep `rateLimitSecret`
+**2.1 `src/lib/env.ts` ✅** — remove Supabase vars, add `DATABASE_URL` (required) + `SESSION_SECRET` (required), keep `rateLimitSecret`
 
-**2.2 Replace `src/lib/supabase-service.ts`** → `createPostgresAdminClient()` (pg / node-postgres; admin queries)
+**2.2 Replace `src/lib/supabase-service.ts` ✅** → `createPostgresAdminClient()` (pg / node-postgres; admin queries)
 
-**2.3 Replace `src/lib/supabase-server.ts`** → `createPostgresUserClient()` (app-level enforced queries)
+**2.3 Replace `src/lib/supabase-server.ts` ✅** → `createPostgresUserClient()` (app-level enforced queries)
 
-**2.4 Replace `src/lib/supabase-auth.ts`** → `createPostgresSessionClient()` (cookie session validation against `sessions` table)
+**2.4 Replace `src/lib/supabase-auth.ts` ✅** → `createPostgresSessionClient()` (cookie session validation against `sessions` table)
 
-**Verification:** lint, tsc, build pass; Vitest env tests adapted
-
----
-
-### Phase 3 — Backend: cookie auth & admin gate
-
-**3.1 `src/app/actions/auth.ts`** — `login` (verify vs `admin_users`, set signed cookie), `logout` (clear cookie, delete session row). Cookie: httpOnly, sameSite=lax, secure in prod, signed with `SESSION_SECRET`
-
-**3.2 `src/lib/auth.ts`** — `requireAdmin()`: read session cookie, validate vs `sessions` table, check `admin_users.role === "admin"`, redirect to /login if not admin
-
-**3.3 `src/lib/roles.ts`** — `isAdmin()`: query `admin_users` table (replaces `app_metadata.role`)
-
-**3.4 `src/proxy.ts`** — middleware session refresh validates cookie vs PostgreSQL `sessions` table; protect /admin and /login
-
-**Verification:** lint, tsc, build pass; manual login / /admin redirect / session persistence
+**Verification:** ✅ lint, tsc, build pass; Vitest env tests adapted
 
 ---
 
-### Phase 4 — Backend: contact form + messages (Phase 1 feature)
+### Phase 3 — Backend: cookie auth & admin gate ✅
 
-**4.1 Rate limiting + duplicate detection**
-- IP: 5/hr, 15/24h (reuse `getIpHash()`)
-- Email: 3/hr (reuse `getEmailIpKeyHash()`)
-- Global: 100/hr
-- Duplicate: same email + message within 24h
-- Implement in TypeScript service layer (easier to test/iterate than SQL functions)
+**3.1 `src/app/actions/auth.ts` ✅** — `login` (verify vs `admin_users`, set signed cookie), `logout` (clear cookie, delete session row). Cookie: httpOnly, sameSite=lax, secure in prod, signed with `SESSION_SECRET`
 
-**4.2 `src/app/actions/contact.ts`** — `submitContact`: honeypot → `validateContact` → insert `contact_messages` → rate-limit → return ok/rate_limited/duplicate/invalid
+**3.2 `src/lib/auth.ts` ✅** — `requireAdmin()`: read session cookie, validate vs `sessions` table, check `admin_users.role === "admin"`, redirect to /login if not admin
 
-**4.3 `src/app/actions/messages.ts`** — `markMessageAsRead`: update `contact_messages`, requireAdmin
+**3.3 `src/lib/roles.ts` ✅** — `isAdmin()`: query `admin_users` table (replaces `app_metadata.role`)
 
-**Verification:** lint, tsc, build pass; Vitest contact-action adapted; e2e submit → stored → rate-limited → duplicate blocked → admin inbox → mark as read
+**3.4 `src/proxy.ts` ✅** — middleware session refresh validates cookie vs PostgreSQL `sessions` table; protect /admin and /login
+
+**Verification:** ✅ lint, tsc, build pass; manual login / /admin redirect / session persistence
 
 ---
 
-### Phase 5 — Backend: projects CRUD
+### Phase 4 — Backend: contact form + messages (Phase 1 feature) ✅
 
-**5.1 `src/app/actions/projects.ts`** — `createProject`, `updateProject`, `deleteProject`, `toggleProjectVisibility`, all requireAdmin, validation via `validateProject` / `readProjectFields`
+**4.1 Rate limiting + duplicate detection ✅**
+- ✅ IP: 5/hr, 15/24h (reuse `getIpHash()`)
+- ✅ Email: 3/hr (reuse `getEmailIpKeyHash()`)
+- ✅ Global: 100/hr
+- ✅ Duplicate: same email + message within 24h
+- ✅ Implement in TypeScript service layer (easier to test/iterate than SQL functions)
 
-**Verification:** lint, tsc, build pass; e2e add/edit/delete/toggle project reflected on homepage
+**4.2 `src/app/actions/contact.ts` ✅** — `submitContact`: honeypot → `validateContact` → insert `contact_messages` → rate-limit → return ok/rate_limited/duplicate/invalid
 
----
+**4.3 `src/app/actions/messages.ts` ✅** — `markMessageAsRead`: update `contact_messages`, requireAdmin
 
-### Phase 6 — Frontend integration
-
-**6.1 Repoint forms/actions** to new backend (all already use Server Actions; only the underlying client changes)
-
-**6.2 Remove Supabase imports** — grep `@supabase/supabase-js`, `@supabase/ssr` across `src/` → zero remaining
-
-**Verification:** lint, tsc, build pass; Vitest full suite; Playwright 5/5
-
----
-
-### Phase 7 — SEO + shared infra
-
-**7.1 `src/app/sitemap.ts`** — `NEXT_PUBLIC_SITE_URL` validation kept
-
-**7.2 Env validation** — missing `DATABASE_URL` or `SESSION_SECRET` throws clear error
-
-**Verification:** lint, tsc, build pass; sitemap/robots/JSON-LD/OpenGraph render
+**Verification:** ✅ lint, tsc, build pass; Vitest contact-action adapted; e2e submit → stored → rate-limited → duplicate blocked → admin inbox → mark as read
 
 ---
 
-### Phase 8+ — New features (on request only)
+### Phase 5 — Backend: projects CRUD ✅
+
+**5.1 `src/app/actions/projects.ts` ✅** — `createProject`, `updateProject`, `deleteProject`, `toggleProjectVisibility`, all requireAdmin, validation via `validateProject` / `readProjectFields`
+
+**Verification:** ✅ lint, tsc, build pass; e2e add/edit/delete/toggle project reflected on homepage
+
+---
+
+### Phase 6 — Frontend integration ✅
+
+**6.1 Repoint forms/actions ✅** to new backend (all already use Server Actions; only the underlying client changes)
+
+**6.2 Remove Supabase imports ✅** — grep `@supabase/supabase-js`, `@supabase/ssr` across `src/` → zero remaining (packages uninstalled; `src/lib/supabase-*.ts` deleted; `src/lib/contact-action.test.ts` rewritten for pg)
+
+**Verification:** ✅ lint, tsc, build pass; Vitest full suite (68/68); Playwright 12/12
+
+---
+
+### Phase 7 — SEO + shared infra ✅
+
+**7.1 `src/app/sitemap.ts` ✅** — `NEXT_PUBLIC_SITE_URL` validation kept
+
+**7.2 Env validation ✅** — missing `DATABASE_URL` or `SESSION_SECRET` throws clear error
+
+**Verification:** ✅ lint, tsc, build pass; sitemap/robots/JSON-LD/OpenGraph render
+
+---
+
+### Phase 8+ — New features (on request only) ⬜
 
 Blog, analytics, user accounts, etc. — one phase at a time, only when asked. Never add unrequested features.
 
@@ -172,7 +188,7 @@ Blog, analytics, user accounts, etc. — one phase at a time, only when asked. N
 | Phase | Files |
 |-------|-------|
 | P0 | None (audit only; produce dependency map) |
-| 1 | None (Oracle VM + PostgreSQL, infra outside repo) |
+| 1 | None (Prisma Postgres Free, infra outside repo; schema SQL in migrations/) |
 | 2 | `src/lib/env.ts`, `src/lib/supabase-service.ts`, `src/lib/supabase-server.ts`, `src/lib/supabase-auth.ts` |
 | 3 | `src/app/actions/auth.ts`, `src/lib/auth.ts`, `src/lib/roles.ts`, `src/proxy.ts` |
 | 4 | `src/app/actions/contact.ts`, `src/app/actions/messages.ts` |
@@ -205,12 +221,20 @@ Never read `.env.local`. Do not silence lint with eslint-disable or setTimeout. 
 The following from `docs/project-status/phase-2-completion.md` are superseded by this plan and no longer apply:
 - "Phase 3 has not started" → replaced by this full P0→Phase 8 plan
 - "No Supabase schema, RPC, or RLS changes were made during Phase 2" → this plan explicitly replaces Supabase
-- Supabase remains the backend → replaced by Oracle + PostgreSQL
+- Supabase remains the backend → replaced by Prisma Postgres + PostgreSQL
 
-## Open items before Phase 1 starts
+## Decisions made before Phase 1 (resolved)
 
-- [ ] ORM choice: `pg` (node-postgres, raw SQL — recommended for simplicity) vs `drizzle-orm`
-- [ ] Rate-limit layer: TypeScript service layer (recommended) vs PostgreSQL functions
-- [ ] Oracle VM region/account provisioning — user handles; schema/SQL provided by plan
+- [x] ORM choice: `pg` (node-postgres, raw SQL) — chosen
+- [x] Rate-limit layer: TypeScript service layer — chosen (`src/lib/rate-limit.ts`)
+- [x] Prisma Postgres Free provisioning — done
 
-Plan is final. Work begins with P0 audit when ready.
+## Open items after Phase 2 (user actions / decisions)
+
+- [ ] Apply `migrations/007_security_constraints.sql` to the live Prisma Postgres DB (idempotent; Prisma Console SQL editor or `psql $DATABASE_URL -f migrations/007_security_constraints.sql`)
+- [ ] Change `sslmode=require` → `sslmode=verify-full` in `DATABASE_URL` (and `DIRECT_URL` if present) in `.env.local`
+- [ ] Decide whether to delete `migrations/006_initial_postgres_schema.sq` (accidental duplicate, differs from `.sql`)
+- [ ] Decide whether to remove the unused Supabase env getters in `src/lib/env.ts` (+ their tests in `env.test.ts`) and the unused `secureCookieOptions` in `src/lib/auth-cookies.ts`
+- [x] Run Playwright e2e (`npm run test:e2e`) — 12/12 pass
+
+Phase 2 migration is complete in code. Phase 3+ below is the original plan retained for reference; its work (auth, contact, projects, cleanup, SEO) was delivered as part of the combined Phase 2 migration.

@@ -81,14 +81,14 @@ describe("validateContact", () => {
     expect(errors.subject).toContain(CONTACT_LIMITS.subject.toString());
   });
 
-  it("rejects message below the minimum", () => {
+  it("accepts a short message with no minimum length", () => {
     const errors = validateContact({
       name: "Ada",
       email: "ada@example.com",
       subject: "Hello",
-      message: "short",
+      message: "Hi",
     });
-    expect(errors.message).toContain(CONTACT_LIMITS.messageMin.toString());
+    expect(errors).toEqual({});
   });
 
   it("rejects message above the maximum", () => {

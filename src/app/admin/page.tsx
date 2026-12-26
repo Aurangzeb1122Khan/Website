@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { createSupabaseAuthClient } from "@/lib/supabase-auth";
+import { pool } from "@/lib/postgres";
 
 export const metadata: Metadata = {
   title: "Admin | NEXUS",
@@ -33,85 +33,70 @@ interface RecentProject {
   created_at: string | null;
 }
 
-async function getDashboardCounts(): Promise<DashboardCounts> {
-  const supabase = await createSupabaseAuthClient();
+async function countTable(table: string, where = "true"): Promise<number | null> {
+  try {
+    const { rows } = await pool.query<{ count: string }>(
+      `SELECT count(*)::int AS count FROM ${table} WHERE ${where}`
+    );
+    return Number(rows[0]?.count ?? 0);
+  } catch (err) {
+    console.error(`[admin dashboard] count query for ${table} failed:`, err);
+    return null;
+  }
+}
 
+async function getDashboardCounts(): Promise<DashboardCounts> {
   const [
-    { count: totalProjects, error: totalProjectsError },
-    { count: publishedProjects, error: publishedProjectsError },
-    { count: draftProjects, error: draftProjectsError },
-    { count: totalMessages, error: totalMessagesError },
-    { count: unreadMessages, error: unreadMessagesError },
+    totalProjects,
+    publishedProjects,
+    draftProjects,
+    totalMessages,
+    unreadMessages,
   ] = await Promise.all([
-    supabase.from("nexus_projects").select("*", { count: "exact", head: true }),
-    supabase
-      .from("nexus_projects")
-      .select("*", { count: "exact", head: true })
-      .eq("is_public", true),
-    supabase
-      .from("nexus_projects")
-      .select("*", { count: "exact", head: true })
-      .eq("is_public", false),
-    supabase.from("contact_messages").select("*", { count: "exact", head: true }),
-    supabase
-      .from("contact_messages")
-      .select("*", { count: "exact", head: true })
-      .eq("is_read", false),
+    countTable("nexus_projects"),
+    countTable("nexus_projects", "is_public = true"),
+    countTable("nexus_projects", "is_public = false"),
+    countTable("contact_messages"),
+    countTable("contact_messages", "is_read = false"),
   ]);
 
-  const errors = [
-    { name: "totalProjects", error: totalProjectsError },
-    { name: "publishedProjects", error: publishedProjectsError },
-    { name: "draftProjects", error: draftProjectsError },
-    { name: "totalMessages", error: totalMessagesError },
-    { name: "unreadMessages", error: unreadMessagesError },
-  ];
-
-  for (const { name, error } of errors) {
-    if (error) {
-      console.error(`[admin dashboard] ${name} query failed:`, error.message);
-    }
-  }
-
   return {
-    totalProjects: totalProjectsError ? null : totalProjects ?? 0,
-    publishedProjects: publishedProjectsError ? null : publishedProjects ?? 0,
-    draftProjects: draftProjectsError ? null : draftProjects ?? 0,
-    totalMessages: totalMessagesError ? null : totalMessages ?? 0,
-    unreadMessages: unreadMessagesError ? null : unreadMessages ?? 0,
+    totalProjects: totalProjects ?? 0,
+    publishedProjects: publishedProjects ?? 0,
+    draftProjects: draftProjects ?? 0,
+    totalMessages: totalMessages ?? 0,
+    unreadMessages: unreadMessages ?? 0,
   };
 }
 
 async function getRecentMessages(): Promise<RecentMessage[] | null> {
-  const supabase = await createSupabaseAuthClient();
-  const { data, error } = await supabase
-    .from("contact_messages")
-    .select("id, name, subject, is_read, created_at")
-    .order("created_at", { ascending: false })
-    .limit(5);
-
-  if (error) {
-    console.error("[admin dashboard] recent messages query failed:", error.message);
+  try {
+    const { rows } = await pool.query<RecentMessage>(
+      `SELECT id, name, subject, is_read, created_at
+       FROM contact_messages
+       ORDER BY created_at DESC
+       LIMIT 5`
+    );
+    return rows;
+  } catch (err) {
+    console.error("[admin dashboard] recent messages query failed:", err);
     return null;
   }
-
-  return (data ?? []) as RecentMessage[];
 }
 
 async function getRecentProjects(): Promise<RecentProject[] | null> {
-  const supabase = await createSupabaseAuthClient();
-  const { data, error } = await supabase
-    .from("nexus_projects")
-    .select("id, title, status, is_public, created_at")
-    .order("created_at", { ascending: false })
-    .limit(5);
-
-  if (error) {
-    console.error("[admin dashboard] recent projects query failed:", error.message);
+  try {
+    const { rows } = await pool.query<RecentProject>(
+      `SELECT id, title, status, is_public, created_at
+       FROM nexus_projects
+       ORDER BY created_at DESC
+       LIMIT 5`
+    );
+    return rows;
+  } catch (err) {
+    console.error("[admin dashboard] recent projects query failed:", err);
     return null;
   }
-
-  return (data ?? []) as RecentProject[];
 }
 
 function formatRelativeTime(dateString: string | null): string {

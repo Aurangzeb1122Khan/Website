@@ -1,7 +1,7 @@
 ﻿import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
-import { createSupabaseAuthClient } from "@/lib/supabase-auth";
+import { pool } from "@/lib/postgres";
 import AddProjectForm from "@/components/admin/AddProjectForm";
 import ProjectItemCard, { type AdminProjectItem } from "@/components/admin/ProjectItemCard";
 
@@ -10,39 +10,65 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Helper to cast unknown values from Supabase to string | null.
-function asNullableString(value: unknown): string | null {
-  return value == null ? null : String(value);
-}
-
 async function ProjectsContent() {
   await requireAdmin();
 
-  const supabase = await createSupabaseAuthClient();
-
-  // Try to select all columns including new ones. If they don't exist yet,
-  // fall back to legacy columns so the admin page still works before migration 001 is applied.
   let projects: AdminProjectItem[] = [];
   let missingColumns = false;
 
-  const { data, error } = await supabase
-    .from("nexus_projects")
-    .select("id, title, description, status, category, highlights, github_url, live_url, tech_stack, screenshot_path, sort_order, featured, is_public")
-    .order("featured", { ascending: false })
-    .order("sort_order", { ascending: true })
-    .order("id", { ascending: true });
+  try {
+    const { rows } = await pool.query<AdminProjectItem>(
+      `SELECT id, title, description, status, category, highlights, github_url, live_url,
+              tech_stack, screenshot_path, sort_order, featured, is_public
+       FROM nexus_projects
+       ORDER BY featured DESC, sort_order ASC NULLS LAST, id ASC`
+    );
+    projects = rows;
+  } catch (err) {
+    console.error("[admin projects] load failed:", err);
 
-  if (error && (/42703/.test(error.message) || /does not exist/i.test(error.message))) {
-    missingColumns = true;
-    console.error("[admin projects] New columns not found, falling back to legacy query");
+    if (
+      err &&
+      typeof err === "object" &&
+      ("code" in err && String((err as { code?: unknown }).code) === "42703")
+    ) {
+      missingColumns = true;
+      console.error("[admin projects] New columns not found, falling back to legacy query");
 
-    const { data: fallbackData, error: fallbackError } = await supabase
-      .from("nexus_projects")
-      .select("id, title, description, status, category, highlights")
-      .order("id", { ascending: true });
+      try {
+        const { rows } = await pool.query<AdminProjectItem>(
+          `SELECT id, title, description, status, category, highlights
+           FROM nexus_projects
+           ORDER BY id ASC`
+        );
 
-    if (fallbackError) {
-      console.error("[admin projects] Fallback query also failed:", fallbackError.message);
+        projects = rows.map((row) => ({
+          id: row.id,
+          title: row.title,
+          description: row.description,
+          status: row.status ?? "In Development",
+          category: row.category ?? "",
+          highlights: row.highlights ?? null,
+          screenshot_path: null,
+          sort_order: row.sort_order != null ? Number(row.sort_order) : 0,
+          featured: Boolean(row.featured),
+          is_public: Boolean(row.is_public ?? false),
+          github_url: null,
+          live_url: null,
+          tech_stack: null,
+        }));
+      } catch (fallbackErr) {
+        console.error("[admin projects] Fallback query also failed:", fallbackErr);
+        return (
+          <p
+            role="alert"
+            className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+          >
+            Could not load projects. Please try again.
+          </p>
+        );
+      }
+    } else {
       return (
         <p
           role="alert"
@@ -52,48 +78,6 @@ async function ProjectsContent() {
         </p>
       );
     }
-
-    projects = (fallbackData ?? []).map((row: Record<string, unknown>) => ({
-      id: row.id as string | number,
-      title: String(row.title ?? ""),
-      description: String(row.description ?? ""),
-      status: String(row.status ?? "In Development"),
-      category: String(row.category ?? ""),
-      highlights: asNullableString(row.highlights),
-      screenshot_path: null,
-      sort_order: 0,
-      featured: false,
-      is_public: Boolean(row.is_public ?? false),
-      github_url: null,
-      live_url: null,
-      tech_stack: null,
-    }));
-  } else if (error) {
-    console.error("[admin projects] load failed:", error.message);
-    return (
-      <p
-        role="alert"
-        className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
-      >
-        Could not load projects. Please try again.
-      </p>
-    );
-  } else {
-    projects = (data ?? []).map((row: Record<string, unknown>) => ({
-      id: row.id as string | number,
-      title: String(row.title ?? ""),
-      description: String(row.description ?? ""),
-      status: String(row.status ?? "In Development"),
-      category: String(row.category ?? ""),
-      highlights: asNullableString(row.highlights),
-      screenshot_path: asNullableString(row.screenshot_path),
-      sort_order: row.sort_order != null ? Number(row.sort_order) : 0,
-      featured: Boolean(row.featured),
-      is_public: Boolean(row.is_public),
-      github_url: asNullableString(row.github_url),
-      live_url: asNullableString(row.live_url),
-      tech_stack: Array.isArray(row.tech_stack) ? row.tech_stack : null,
-    }));
   }
 
   const publicCount = projects.filter((p) => p.is_public).length;
@@ -107,8 +91,8 @@ async function ProjectsContent() {
           role="alert"
           className="mt-4 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-400"
         >
-          New columns are missing. Apply migrations/001_projects_fields.sql in Supabase,
-          then reload this page. Showing legacy data.
+          New columns are missing. Apply migrations/006_initial_postgres_schema.sql to the
+          Postgres database, then reload this page. Showing legacy data.
         </p>
       )}
 

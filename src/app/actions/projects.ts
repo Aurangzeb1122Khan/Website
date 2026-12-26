@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { createSupabaseAuthClient } from "@/lib/supabase-auth";
+import { pool } from "@/lib/postgres";
 import {
   parseFeatured,
   parseIsPublic,
@@ -69,28 +69,34 @@ export async function createProject(
     return { error: "Please choose whether this project is public.", success: null };
   }
 
-  const supabase = await createSupabaseAuthClient();
-  const { data, error } = await supabase
-    .from("nexus_projects")
-    .insert({
-      title: values.title.trim(),
-      description: values.description.trim() || null,
-      status,
-      category: values.category.trim() || null,
-      highlights: values.highlights.trim() || null,
-      screenshot_path: values.screenshot_path.trim() || null,
-      sort_order: sortOrder,
-      featured,
-      is_public: isPublic,
-      github_url: values.github_url.trim() || null,
-      live_url: values.live_url.trim() || null,
-      tech_stack: values.tech_stack.trim() || null,
-    })
-    .select("id");
+  try {
+    const { rows } = await pool.query<{ id: number }>(
+      `INSERT INTO nexus_projects
+       (title, description, status, category, highlights, screenshot_path, sort_order, featured, is_public, github_url, live_url, tech_stack)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       RETURNING id`,
+      [
+        values.title.trim(),
+        values.description.trim() || null,
+        status,
+        values.category.trim() || null,
+        values.highlights.trim() || null,
+        values.screenshot_path.trim() || null,
+        sortOrder,
+        featured,
+        isPublic,
+        values.github_url.trim() || null,
+        values.live_url.trim() || null,
+        values.tech_stack.trim().split(",").map((t) => t.trim()).filter(Boolean),
+      ]
+    );
 
-  // The real reason goes to the server log only, never to the screen.
-  if (error || !data || data.length !== 1) {
-    console.error("[createProject] failed:", error?.message ?? "no row returned");
+    if (rows.length !== 1) {
+      console.error("[createProject] no row returned");
+      return { error: SAVE_FAILED, success: null };
+    }
+  } catch (err) {
+    console.error("[createProject] failed:", err);
     return { error: SAVE_FAILED, success: null };
   }
 
@@ -131,47 +137,45 @@ export async function updateProject(
     return { error: "Please choose whether this project is public.", success: null };
   }
 
-  const supabase = await createSupabaseAuthClient();
+  try {
+    const updateCols: string[] = [];
+    const updateParams: unknown[] = [];
+    let param = 1;
 
-  // Build update object: only include fields that were present in the form.
-  // This preserves existing values when a field is omitted.
-  const updateData: Record<string, unknown> = {
-    title: values.title.trim(),
-    description: values.description.trim() || null,
-    status,
-    category: values.category.trim() || null,
-    sort_order: sortOrder,
-    featured,
-    is_public: isPublic,
-  };
+    const add = (col: string, value: unknown) => {
+      updateCols.push(`${col} = $${param++}`);
+      updateParams.push(value);
+    };
 
-  // Only update these fields if the form key exists (not undefined/null).
-  // This preserves existing values instead of writing null.
-  if (formData.has("highlights")) {
-    updateData.highlights = values.highlights.trim() || null;
-  }
-  if (formData.has("screenshot_path")) {
-    updateData.screenshot_path = values.screenshot_path.trim() || null;
-  }
-  if (formData.has("github_url")) {
-    updateData.github_url = values.github_url.trim() || null;
-  }
-  if (formData.has("live_url")) {
-    updateData.live_url = values.live_url.trim() || null;
-  }
-  if (formData.has("tech_stack")) {
-    updateData.tech_stack = values.tech_stack.trim() || null;
-  }
+    add("title", values.title.trim());
+    add("description", values.description.trim() || null);
+    add("status", status);
+    add("category", values.category.trim() || null);
+    add("sort_order", sortOrder);
+    add("featured", featured);
+    add("is_public", isPublic);
 
-  const { data, error } = await supabase
-    .from("nexus_projects")
-    .update(updateData)
-    .eq("id", id)
-    .select("id");
+    if (formData.has("highlights")) add("highlights", values.highlights.trim() || null);
+    if (formData.has("screenshot_path")) add("screenshot_path", values.screenshot_path.trim() || null);
+    if (formData.has("github_url")) add("github_url", values.github_url.trim() || null);
+    if (formData.has("live_url")) add("live_url", values.live_url.trim() || null);
+    if (formData.has("tech_stack")) {
+      add("tech_stack", values.tech_stack.trim().split(",").map((t) => t.trim()).filter(Boolean));
+    }
 
-  // The database blocks silently (0 rows, no error), so we must check a row really changed.
-  if (error || !data || data.length !== 1) {
-    console.error("[updateProject] failed:", error?.message ?? "0 rows changed");
+    updateParams.push(id);
+
+    const { rows } = await pool.query<{ id: number }>(
+      `UPDATE nexus_projects SET ${updateCols.join(", ")} WHERE id = $${param} RETURNING id`,
+      updateParams
+    );
+
+    if (rows.length !== 1) {
+      console.error("[updateProject] 0 rows changed for id", id);
+      return { error: SAVE_FAILED, success: null };
+    }
+  } catch (err) {
+    console.error("[updateProject] failed:", err);
     return { error: SAVE_FAILED, success: null };
   }
 
@@ -189,26 +193,18 @@ export async function deleteProject(
     return { error: "Invalid project ID.", success: null };
   }
 
-  const supabase = await createSupabaseAuthClient();
-  const { data, error } = await supabase
-    .from("nexus_projects")
-    .delete()
-    .eq("id", id)
-    .select("id");
-
-  if (error) {
-    console.error("[deleteProject] failed:", error.message);
-    return { error: SAVE_FAILED, success: null };
-  }
-
-  // The database blocks silently (0 rows, no error) when the DELETE policy
-  // is missing, so we must check a row really was removed.
-  if (!data || data.length !== 1) {
-    console.error(
-      "[deleteProject] 0 rows deleted for id",
-      id,
-      "- likely a missing DELETE policy on nexus_projects.",
+  try {
+    const { rows } = await pool.query<{ id: number }>(
+      `DELETE FROM nexus_projects WHERE id = $1 RETURNING id`,
+      [id]
     );
+
+    if (rows.length !== 1) {
+      console.error("[deleteProject] 0 rows deleted for id", id);
+      return { error: SAVE_FAILED, success: null };
+    }
+  } catch (err) {
+    console.error("[deleteProject] failed:", err);
     return { error: SAVE_FAILED, success: null };
   }
 
@@ -227,15 +223,18 @@ export async function toggleProjectVisibility(
     return { error: "Invalid request.", success: null };
   }
 
-  const supabase = await createSupabaseAuthClient();
-  const { data, error } = await supabase
-    .from("nexus_projects")
-    .update({ is_public: nextPublic })
-    .eq("id", id)
-    .select("id");
+  try {
+    const { rows } = await pool.query<{ id: number }>(
+      `UPDATE nexus_projects SET is_public = $1 WHERE id = $2 RETURNING id`,
+      [nextPublic, id]
+    );
 
-  if (error || !data || data.length !== 1) {
-    console.error("[toggleProjectVisibility] failed:", error?.message ?? "0 rows changed");
+    if (rows.length !== 1) {
+      console.error("[toggleProjectVisibility] 0 rows changed for id", id);
+      return { error: SAVE_FAILED, success: null };
+    }
+  } catch (err) {
+    console.error("[toggleProjectVisibility] failed:", err);
     return { error: SAVE_FAILED, success: null };
   }
 

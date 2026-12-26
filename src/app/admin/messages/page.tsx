@@ -1,8 +1,9 @@
 ﻿import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
-import { createSupabaseAuthClient } from "@/lib/supabase-auth";
+import { pool } from "@/lib/postgres";
 import { markMessageAsRead } from "@/app/actions/messages";
+import RefreshButton from "@/components/admin/RefreshButton";
 
 export const metadata: Metadata = {
   title: "Messages Inbox | NEXUS Admin",
@@ -19,30 +20,21 @@ type ContactMessage = {
   created_at?: string | null;
 };
 
-async function MessagesList() {
-  // Lock #2: runs on every request and redirects non-admins to /login.
-  await requireAdmin();
-
-  const supabase = await createSupabaseAuthClient();
-  const { data, error } = await supabase
-    .from("contact_messages")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("[admin messages] load failed:", error.message);
-    return (
-      <p
-        role="alert"
-        className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
-      >
-        Could not load messages. Please try again.
-      </p>
+async function fetchMessages(): Promise<ContactMessage[] | null> {
+  try {
+    const { rows } = await pool.query<ContactMessage>(
+      `SELECT id, name, email, subject, message, is_read, created_at
+       FROM contact_messages
+       ORDER BY created_at DESC`
     );
+    return rows;
+  } catch (err) {
+    console.error("[admin messages] fetch failed:", err);
+    return null;
   }
+}
 
-  const messages = (data ?? []) as ContactMessage[];
-
+function MessagesListContent({ messages }: { messages: ContactMessage[] }) {
   if (messages.length === 0) {
     return (
       <div className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900/50 p-6 text-sm text-neutral-400">
@@ -116,6 +108,17 @@ async function MessagesList() {
   );
 }
 
+function MessagesListError() {
+  return (
+    <p
+      role="alert"
+      className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+    >
+      Could not load messages. Please try again.
+    </p>
+  );
+}
+
 function MessagesFallback() {
   return (
     <div className="mt-6 space-y-3">
@@ -125,16 +128,34 @@ function MessagesFallback() {
   );
 }
 
-export default function AdminMessagesPage() {
+async function MessagesPageContent() {
+  await requireAdmin();
+  const messages = await fetchMessages();
+
   return (
     <main className="mx-auto max-w-4xl px-6 py-12">
       <h1 className="text-2xl font-semibold text-neutral-100">
         Messages Inbox
       </h1>
 
-      <Suspense fallback={<MessagesFallback />}>
-        <MessagesList />
-      </Suspense>
+      <div className="mt-4 flex items-center justify-between">
+        <p className="text-sm text-neutral-400">
+          Newest first. Click Refresh to re-fetch the inbox.
+        </p>
+        <RefreshButton />
+      </div>
+
+      {messages === null ? <MessagesListError /> : (
+        <MessagesListContent messages={messages} />
+      )}
     </main>
+  );
+}
+
+export default function AdminMessagesPage() {
+  return (
+    <Suspense fallback={<MessagesFallback />}>
+      <MessagesPageContent />
+    </Suspense>
   );
 }

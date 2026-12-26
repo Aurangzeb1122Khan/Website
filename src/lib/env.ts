@@ -8,23 +8,14 @@ function required(name: string, value: string | undefined): string {
 }
 
 export const env = {
-  get supabaseUrl() {
-    return required(
-      "NEXT_PUBLIC_SUPABASE_URL",
-      process.env.NEXT_PUBLIC_SUPABASE_URL
-    );
+  get databaseUrl() {
+    return required("DATABASE_URL", process.env.DATABASE_URL);
   },
-  get supabasePublishableKey() {
-    return required(
-      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-    );
+  get directUrl() {
+    return required("DIRECT_URL", process.env.DIRECT_URL);
   },
-  get supabaseServiceRoleKey() {
-    return required(
-      "SUPABASE_SERVICE_ROLE_KEY",
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-    );
+  get sessionSecret() {
+    return required("SESSION_SECRET", process.env.SESSION_SECRET);
   },
   get rateLimitSecret() {
     return required(
@@ -32,4 +23,4 @@ export const env = {
       process.env.RATE_LIMIT_SECRET
     );
   },
-};
+  };

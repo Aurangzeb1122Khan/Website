@@ -1,40 +1,93 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { submitContact } from "@/app/actions/contact";
 import { type ContactFields, type ContactFormState, readContactFields, validateContact } from "@/lib/contact-validation";
 import { getIpHash } from "@/lib/request-fingerprint";
-import { createSupabaseServiceClient } from "@/lib/supabase-service";
+import { pool } from "@/lib/postgres";
 
-vi.mock("@/lib/supabase-service");
+vi.mock("@/lib/postgres", () => ({
+  pool: { query: vi.fn(), connect: vi.fn() },
+}));
+
 vi.mock("@/lib/request-fingerprint");
 vi.mock("@/lib/contact-validation");
 
+/** Query result shape used by submitContact's SELECT/INSERT calls. */
+type QueryResult = { rows: Record<string, unknown>[] };
+
+function mockQuery(...results: QueryResult[]): void {
+  for (const result of results) {
+    vi.mocked(pool.query).mockResolvedValueOnce(result as never);
+  }
+}
+
 describe("submitContact action", () => {
-  it("calls submit_contact_message_v2 with correct parameters", async () => {
-    const mockResult = "ok";
-    const mockError = null;
+  const validFields: ContactFields = {
+    name: "Ada Lovelace",
+    email: "ada@example.com",
+    subject: "Hello",
+    message: "This is a valid message with enough length.",
+  };
 
-    const mockRpc = vi.fn().mockResolvedValue({ data: mockResult, error: mockError });
-    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc: mockRpc } as unknown as ReturnType<typeof createSupabaseServiceClient>);
+  const allowRateLimit: { allowed: boolean; failedCount?: number; blocked?: boolean } = {
+    allowed: true,
+  };
 
-    vi.mocked(getIpHash).mockResolvedValue("0000000000000000000000000000000000000000000000000000000000000000");
-    vi.mocked(readContactFields).mockReturnValue({
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      subject: "Hello",
-      message: "This is a valid message with enough length.",
-    } as ContactFields);
+  beforeEach(() => {
+    allowRateLimit.allowed = true;
+    allowRateLimit.failedCount = undefined;
+    allowRateLimit.blocked = undefined;
+    vi.mocked(getIpHash).mockResolvedValue(
+      "0000000000000000000000000000000000000000000000000000000000000000"
+    );
+    vi.mocked(readContactFields).mockReturnValue(validFields);
     vi.mocked(validateContact).mockReturnValue({});
+    vi.mocked(pool.query).mockReset();
+    vi.mocked(pool.query).mockResolvedValue({ rows: [] } as never);
+
+    // checkAndIncrement opens a transaction client: BEGIN, advisory lock, a stale
+    // cleanup DELETE, a SELECT on login_attempts, then COMMIT. Default it to allow.
+    const client = {
+      query: vi.fn().mockImplementation(async (sql: string) => {
+        if (sql.includes("login_attempts")) {
+          return {
+            rows: [
+              {
+                failed_count: allowRateLimit.allowed ? 0 : (allowRateLimit.failedCount ?? 5),
+                blocked: allowRateLimit.blocked ?? false,
+              },
+            ],
+          };
+        }
+        return { rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    vi.mocked(pool.connect).mockResolvedValue(client as never);
+  });
+
+  it("inserts the message into contact_messages with correct parameters", async () => {
+    mockQuery({ rows: [] }, { rows: [{ id: 1 }] }); // duplicate check, then insert
 
     const result = await submitContact({ status: "idle" } as ContactFormState, new FormData());
 
-    expect(mockRpc).toHaveBeenCalledWith("submit_contact_message_v2", {
-      p_name: "Ada Lovelace",
-      p_email: "ada@example.com",
-      p_subject: "Hello",
-      p_message: "This is a valid message with enough length.",
-      p_ip_hash: "0000000000000000000000000000000000000000000000000000000000000000",
-    });
+    expect(pool.query).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining("SELECT id FROM contact_messages"),
+      ["ada@example.com", "This is a valid message with enough length.", expect.any(Date)]
+    );
+
+    expect(pool.query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining("INSERT INTO contact_messages"),
+      [
+        "Ada Lovelace",
+        "ada@example.com",
+        "Hello",
+        "This is a valid message with enough length.",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+      ]
+    );
 
     expect(result).toEqual({
       status: "success",
@@ -43,21 +96,8 @@ describe("submitContact action", () => {
     });
   });
 
-  it("returns rate_limited error from v2 RPC", async () => {
-    const mockResult = "rate_limited";
-    const mockError = null;
-
-    const mockRpc = vi.fn().mockResolvedValue({ data: mockResult, error: mockError });
-    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc: mockRpc } as unknown as ReturnType<typeof createSupabaseServiceClient>);
-
-    vi.mocked(getIpHash).mockResolvedValue("0000000000000000000000000000000000000000000000000000000000000000");
-    vi.mocked(readContactFields).mockReturnValue({
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      subject: "Hello",
-      message: "This is a valid message with enough length.",
-    } as ContactFields);
-    vi.mocked(validateContact).mockReturnValue({});
+  it("returns rate_limited error and does not insert", async () => {
+    allowRateLimit.allowed = false;
 
     const result = await submitContact({ status: "idle" } as ContactFormState, new FormData());
 
@@ -66,48 +106,29 @@ describe("submitContact action", () => {
       message: "You have sent several messages recently. Please try again later or email me directly.",
       errors: {},
     });
+
+    // The duplicate check and insert should never run.
+    expect(pool.query).not.toHaveBeenCalled();
   });
 
-  it("returns duplicate error from v2 RPC", async () => {
-    const mockResult = "duplicate";
-    const mockError = null;
-
-    const mockRpc = vi.fn().mockResolvedValue({ data: mockResult, error: mockError });
-    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc: mockRpc } as unknown as ReturnType<typeof createSupabaseServiceClient>);
-
-    vi.mocked(getIpHash).mockResolvedValue("0000000000000000000000000000000000000000000000000000000000000000");
-    vi.mocked(readContactFields).mockReturnValue({
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      subject: "Hello",
-      message: "This is a valid message with enough length.",
-    } as ContactFields);
-    vi.mocked(validateContact).mockReturnValue({});
+  it("returns duplicate error when a prior message exists", async () => {
+    mockQuery({ rows: [{ id: 1 }] });
 
     const result = await submitContact({ status: "idle" } as ContactFormState, new FormData());
 
     expect(result).toEqual({
       status: "error",
-      message: "You have sent several messages recently. Please try again later or email me directly.",
+      message: "You have already sent a similar message recently. Please try again later or email me directly.",
       errors: {},
     });
+
+    // Only the duplicate SELECT should run, no insert.
+    expect(pool.query).toHaveBeenCalledTimes(1);
   });
 
-  it("handles invalid RPC result gracefully", async () => {
-    const mockResult = "invalid";
-    const mockError = null;
-
-    const mockRpc = vi.fn().mockResolvedValue({ data: mockResult, error: mockError });
-    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc: mockRpc } as unknown as ReturnType<typeof createSupabaseServiceClient>);
-
-    vi.mocked(getIpHash).mockResolvedValue("0000000000000000000000000000000000000000000000000000000000000000");
-    vi.mocked(readContactFields).mockReturnValue({
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      subject: "Hello",
-      message: "This is a valid message with enough length.",
-    } as ContactFields);
-    vi.mocked(validateContact).mockReturnValue({});
+  it("handles insert failure gracefully", async () => {
+    mockQuery({ rows: [] });
+    vi.mocked(pool.query).mockRejectedValueOnce(new Error("insert failed"));
 
     const result = await submitContact({ status: "idle" } as ContactFormState, new FormData());
 
@@ -118,45 +139,8 @@ describe("submitContact action", () => {
     });
   });
 
-  it("returns error state when RPC fails", async () => {
-    const mockError = new Error("Rate limit exceeded");
-
-    const mockRpc = vi.fn().mockRejectedValue(mockError);
-    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc: mockRpc } as unknown as ReturnType<typeof createSupabaseServiceClient>);
-
-    vi.mocked(getIpHash).mockResolvedValue("0000000000000000000000000000000000000000000000000000000000000000");
-    vi.mocked(readContactFields).mockReturnValue({
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      subject: "Hello",
-      message: "This is a valid message with enough length.",
-    } as ContactFields);
-    vi.mocked(validateContact).mockReturnValue({});
-
-    const result = await submitContact({ status: "idle" } as ContactFormState, new FormData());
-
-    expect(result).toEqual({
-      status: "error",
-      message: "Your message could not be sent right now. Please try again later or email me directly.",
-      errors: {},
-    });
-  });
-
-  it("trims whitespace from form values before calling RPC", async () => {
-    const mockResult = "ok";
-    const mockError = null;
-
-    const mockRpc = vi.fn().mockResolvedValue({ data: mockResult, error: mockError });
-    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc: mockRpc } as unknown as ReturnType<typeof createSupabaseServiceClient>);
-
-    vi.mocked(getIpHash).mockResolvedValue("0000000000000000000000000000000000000000000000000000000000000000");
-    vi.mocked(readContactFields).mockReturnValue({
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      subject: "Hello",
-      message: "This is a valid message with enough length.",
-    } as ContactFields);
-    vi.mocked(validateContact).mockReturnValue({});
+  it("trims whitespace from form values before inserting", async () => {
+    mockQuery({ rows: [] }, { rows: [{ id: 1 }] });
 
     const formData = new FormData();
     formData.set("name", "  Ada Lovelace  ");
@@ -166,30 +150,22 @@ describe("submitContact action", () => {
 
     await submitContact({ status: "idle" } as ContactFormState, formData);
 
-    expect(mockRpc).toHaveBeenCalledWith("submit_contact_message_v2", {
-      p_name: "Ada Lovelace",
-      p_email: "ada@example.com",
-      p_subject: "Hello",
-      p_message: "This is a valid message with enough length.",
-      p_ip_hash: "0000000000000000000000000000000000000000000000000000000000000000",
-    });
+    expect(pool.query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining("INSERT INTO contact_messages"),
+      [
+        "Ada Lovelace",
+        "ada@example.com",
+        "Hello",
+        "This is a valid message with enough length.",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+      ]
+    );
   });
 
-  it("returns error state when honeypot is filled", async () => {
+  it("returns success and does not insert when honeypot is filled", async () => {
     const formData = new FormData();
     formData.set("website", "https://example.com");
-
-    const mockRpc = vi.fn();
-    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc: mockRpc } as unknown as ReturnType<typeof createSupabaseServiceClient>);
-
-    vi.mocked(getIpHash).mockResolvedValue("0000000000000000000000000000000000000000000000000000000000000000");
-    vi.mocked(readContactFields).mockReturnValue({
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      subject: "Hello",
-      message: "This is a valid message with enough length.",
-    } as ContactFields);
-    vi.mocked(validateContact).mockReturnValue({});
 
     const result = await submitContact({ status: "idle" } as ContactFormState, formData);
 
@@ -199,14 +175,10 @@ describe("submitContact action", () => {
       errors: {},
     });
 
-    expect(mockRpc).not.toHaveBeenCalled();
+    expect(pool.query).not.toHaveBeenCalled();
   });
 
   it("returns error state when validation fails", async () => {
-    const mockRpc = vi.fn();
-    vi.mocked(createSupabaseServiceClient).mockReturnValue({ rpc: mockRpc } as unknown as ReturnType<typeof createSupabaseServiceClient>);
-
-    vi.mocked(getIpHash).mockResolvedValue("0000000000000000000000000000000000000000000000000000000000000000");
     vi.mocked(readContactFields).mockReturnValue({
       name: "",
       email: "",
@@ -233,6 +205,6 @@ describe("submitContact action", () => {
       },
     });
 
-    expect(mockRpc).not.toHaveBeenCalled();
+    expect(pool.query).not.toHaveBeenCalled();
   });
 });

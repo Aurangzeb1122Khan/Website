@@ -1,4 +1,4 @@
-import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { pool } from "@/lib/postgres";
 import type { NexusProject } from "@/types/project";
 
 export type ProjectsResult = {
@@ -46,56 +46,52 @@ function normalizeProject(row: Record<string, unknown>): NexusProject {
 }
 
 function isMissingColumnError(err: unknown): boolean {
+  if (err && typeof err === "object" && "code" in err) {
+    const code = String((err as { code?: unknown }).code);
+    if (code === "42703") return true;
+  }
+
   const msg = err && typeof err === "object" && "message" in err
     ? String((err as { message?: unknown }).message)
     : String(err ?? "");
-  return /42703/.test(msg) || /does not exist/i.test(msg);
+  return /does not exist/i.test(msg);
 }
 
 export async function getProjects(): Promise<ProjectsResult> {
   try {
-    const supabase = createSupabaseServerClient();
+    const { rows } = await pool.query<Record<string, unknown>>(
+      `SELECT ${PROJECTS_COLUMNS}
+       FROM nexus_projects
+       WHERE is_public = true
+       ORDER BY featured DESC, sort_order ASC NULLS LAST, id ASC`
+    );
 
-    const { data, error } = await supabase
-      .from("nexus_projects")
-      .select(PROJECTS_COLUMNS)
-      .eq("is_public", true)
-      .order("featured", { ascending: false })
-      .order("sort_order", { ascending: true })
-      .order("id", { ascending: true });
+    return { ok: true, projects: rows.map((row) => normalizeProject(row)) };
+  } catch (err) {
+    // Log details on the server only. Never show raw database errors to visitors.
+    console.error("[getProjects] Postgres error:", err);
 
-    if (error) {
-      // Log details on the server only. Never show raw database errors to visitors.
-      console.error("[getProjects] Supabase error:", error.message);
-
-      // 42703 = undefined_column: one of the new columns does not exist yet.
-      // Also match "does not exist" messages from other providers/drivers.
-      // Fall back to the original column set so the public page keeps working
-      // until the migration is applied.
-      if (isMissingColumnError(error)) {
-        const { data: fallbackData, error: fallbackError } = await supabase
-          .from("nexus_projects")
-          .select(FALLBACK_COLUMNS)
-          .eq("is_public", true)
-          .order("id", { ascending: true });
-
-        if (fallbackError) {
-          console.error("[getProjects] Fallback query failed:", fallbackError.message);
-          return { ok: false, projects: [] };
-        }
+    // 42703 = undefined_column: one of the new columns does not exist yet.
+    // Also match "does not exist" messages from other providers/drivers.
+    if (isMissingColumnError(err)) {
+      try {
+        const { rows } = await pool.query<Record<string, unknown>>(
+          `SELECT ${FALLBACK_COLUMNS}
+           FROM nexus_projects
+           WHERE is_public = true
+           ORDER BY id ASC`
+        );
 
         return {
           ok: true,
-          projects: (fallbackData ?? []).map((row) => normalizeProject(row)),
+          projects: rows.map((row) => normalizeProject(row)),
         };
+      } catch (fallbackErr) {
+        console.error("[getProjects] Fallback query failed:", fallbackErr);
+        return { ok: false, projects: [] };
       }
-
-      return { ok: false, projects: [] };
     }
 
-    return { ok: true, projects: (data ?? []).map((row) => normalizeProject(row)) };
-  } catch (err) {
-    console.error("[getProjects] Unexpected error:", err);
     return { ok: false, projects: [] };
   }
 }

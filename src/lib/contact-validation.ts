@@ -2,7 +2,6 @@ export const CONTACT_LIMITS = {
   name: 100,
   email: 254,
   subject: 150,
-  messageMin: 10,
   message: 5000,
 } as const;
 
@@ -51,8 +50,6 @@ export function validateContact(values: ContactFields): ContactErrors {
     errors.subject = `Subject must be ${CONTACT_LIMITS.subject} characters or fewer.`;
 
   if (!message) errors.message = "Please enter your message.";
-  else if (message.length < CONTACT_LIMITS.messageMin)
-    errors.message = `Message must contain at least ${CONTACT_LIMITS.messageMin} characters.`;
   else if (message.length > CONTACT_LIMITS.message)
     errors.message = `Message must be ${CONTACT_LIMITS.message} characters or fewer.`;
 

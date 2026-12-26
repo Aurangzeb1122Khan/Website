@@ -39,6 +39,11 @@ export default function ContactForm() {
   useEffect(() => {
     if (state.status === "success") {
       formRef.current?.reset();
+      setClientErrors(null);
+      const honeypot = formRef.current?.elements.namedItem("website");
+      if (honeypot instanceof HTMLInputElement) {
+        honeypot.value = "";
+      }
     }
   }, [state]);
 
@@ -71,12 +76,18 @@ export default function ContactForm() {
       {/* Honeypot: hidden from people and screen readers; bots tend to fill it. */}
       <div
         aria-hidden="true"
-        className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+        className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
       >
-        <label>
-          Website
-          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
-        </label>
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="new-password"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-form-type="other"
+          defaultValue=""
+        />
       </div>
 
       <Input

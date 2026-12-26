@@ -15,3 +15,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Work in small steps. After EVERY step run `npm run lint`, `npx tsc --noEmit` and `npm run build`, and paste the real output. If a command fails, stop and explain.
 - At the end report: files changed, why, anything you could not verify.
 - Never read or print .env.local.
+- Running database commands (psql, Prisma Console, etc.) is allowed. Never print or log connection strings or secret values.

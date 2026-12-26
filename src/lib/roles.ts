@@ -1,10 +1,19 @@
-import type { User } from "@supabase/supabase-js";
+import { pool } from "@/lib/postgres";
 
 /**
  * AUTHORIZATION rule: who counts as an admin?
- * The flag lives in app_metadata, which only the project owner can change
- * (users CAN edit user_metadata, so never use that for permissions).
+ * The role flag lives in admin_users.role, set only by the project owner.
+ * Replaces Supabase Auth app_metadata.role check.
  */
-export function isAdmin(user: Pick<User, "app_metadata"> | null | undefined) {
-  return user?.app_metadata?.role === "admin";
+export async function isAdmin(
+  userId: string | null | undefined
+): Promise<boolean> {
+  if (!userId) return false;
+
+  const result = await pool.query<{ role: string }>(
+    `SELECT role FROM admin_users WHERE id = $1 LIMIT 1`,
+    [userId]
+  );
+
+  return result.rows.length === 1 && result.rows[0].role === "admin";
 }

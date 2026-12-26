@@ -1,16 +1,24 @@
 "use server";
 
-import { createSupabaseServiceClient } from "@/lib/supabase-service";
+import { pool } from "@/lib/postgres";
 import {
   readContactFields,
   validateContact,
   type ContactFormState,
 } from "@/lib/contact-validation";
 import { getIpHash } from "@/lib/request-fingerprint";
+import { checkAndIncrement } from "@/lib/rate-limit";
 
 const SUCCESS_MESSAGE = "Thank you. Your message has been received.";
 const FAILURE_MESSAGE =
   "Your message could not be sent right now. Please try again later or email me directly.";
+const RATE_LIMIT_MESSAGE =
+  "You have sent several messages recently. Please try again later or email me directly.";
+const DUPLICATE_MESSAGE =
+  "You have already sent a similar message recently. Please try again later or email me directly.";
+
+// Max 5 contact submissions per IP per hour.
+const CONTACT_RATE_LIMIT = { maxAttempts: 5, windowMs: 60 * 60 * 1000 };
 
 export async function submitContact(
   _previousState: ContactFormState,
@@ -33,50 +41,65 @@ export async function submitContact(
     };
   }
 
+  const ipHash = await getIpHash();
+
+  // Rate limit: max 5 submissions per IP per hour, in one transaction with advisory lock.
+  const rateLimit = await checkAndIncrement({
+    keyHash: ipHash,
+    maxAttempts: CONTACT_RATE_LIMIT.maxAttempts,
+    windowMs: CONTACT_RATE_LIMIT.windowMs,
+  });
+
+  if (!rateLimit.allowed) {
+    return {
+      status: "error",
+      message: RATE_LIMIT_MESSAGE,
+      errors: {},
+    };
+  }
+
+  // Duplicate detection: same email + message within 24 hours.
+  const duplicateWindow = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const { rows: duplicates } = await pool.query<{ id: number }>(
+    `SELECT id FROM contact_messages
+     WHERE email = $1 AND message = $2 AND created_at >= $3
+     LIMIT 1`,
+    [values.email.trim(), values.message.trim(), duplicateWindow]
+  );
+
+  if (duplicates.length > 0) {
+    return {
+      status: "error",
+      message: DUPLICATE_MESSAGE,
+      errors: {},
+    };
+  }
+
+  // Insert the contact message.
   try {
-    const supabase = createSupabaseServiceClient();
+    const { rows } = await pool.query<{ id: number }>(
+      `INSERT INTO contact_messages (name, email, subject, message, ip_hash, is_read, created_at)
+       VALUES ($1, $2, $3, $4, $5, FALSE, NOW())
+       RETURNING id`,
+      [
+        values.name.trim(),
+        values.email.trim(),
+        values.subject.trim(),
+        values.message.trim(),
+        ipHash,
+      ]
+    );
 
-    // Get IP hash for rate limiting
-    const ipHash = await getIpHash();
-
-    const { data: result, error } = await supabase.rpc("submit_contact_message_v2", {
-      p_name: values.name.trim(),
-      p_email: values.email.trim(),
-      p_subject: values.subject.trim(),
-      p_message: values.message.trim(),
-      p_ip_hash: ipHash,
-    });
-
-    if (error) {
-      console.error("[submitContact] Supabase error:", error.message);
+    if (rows.length !== 1) {
+      console.error("[submitContact] insert returned no row");
       return {
         status: "error",
         message: FAILURE_MESSAGE,
         errors: {},
       };
     }
-
-    switch (result) {
-      case "ok":
-        return { status: "success", message: SUCCESS_MESSAGE, errors: {} };
-      case "rate_limited":
-      case "duplicate":
-        return {
-          status: "error",
-          message:
-            "You have sent several messages recently. Please try again later or email me directly.",
-          errors: {},
-        };
-      default:
-        console.error("[submitContact] RPC returned invalid:", result);
-        return {
-          status: "error",
-          message: FAILURE_MESSAGE,
-          errors: {},
-        };
-    }
   } catch (err) {
-    console.error("[submitContact] Unexpected error:", err);
+    console.error("[submitContact] insert failed:", err);
     return {
       status: "error",
       message: FAILURE_MESSAGE,

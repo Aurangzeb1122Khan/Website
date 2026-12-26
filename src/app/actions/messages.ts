@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { createSupabaseAuthClient } from "@/lib/supabase-auth";
+import { pool } from "@/lib/postgres";
 
 export type MessageActionState = { error: string | null };
 
@@ -15,16 +15,15 @@ export async function markMessageAsRead(messageId: string): Promise<MessageActio
     return { error: "Invalid message." };
   }
 
-  const supabase = await createSupabaseAuthClient();
-  const { data, error } = await supabase
-    .from("contact_messages")
-    .update({ is_read: true })
-    .eq("id", id)
-    .select("id");
+  // pg UPDATE replaces Supabase .update(). The DB can block silently (0 rows,
+  // no error), so we must check a row really changed.
+  const { rows } = await pool.query<{ id: number }>(
+    `UPDATE contact_messages SET is_read = TRUE WHERE id = $1 RETURNING id`,
+    [id]
+  );
 
-  // Check that a row really changed: the database can block silently.
-  if (error || !data || data.length !== 1) {
-    console.error("[markMessageAsRead] failed:", error?.message ?? "0 rows changed");
+  if (rows.length !== 1) {
+    console.error("[markMessageAsRead] 0 rows changed for id", id);
     return { error: "Could not mark the message as read." };
   }
 
