@@ -1,3 +1,4 @@
+// TODO(me): Set CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL, RESEND_API_KEY (or SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS) in .env.local.
 // Email adapter for contact notifications. Reads SMTP/Resend config from
 // environment. If no provider is configured, throws so the caller records
 // email_failed without failing the submission.

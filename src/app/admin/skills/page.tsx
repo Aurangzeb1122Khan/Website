@@ -21,6 +21,7 @@ interface SkillRow {
   name: string;
   level: string | null;
   position: number;
+  evidence_count: number;
 }
 
 async function SkillsContent() {
@@ -29,7 +30,12 @@ async function SkillsContent() {
     `SELECT id, name, position FROM cv_skill_categories ORDER BY position ASC, id ASC`
   );
   const { rows: skills } = await pool.query<SkillRow>(
-    `SELECT id, category_id, name, level, position FROM cv_skills ORDER BY position ASC, id ASC`
+    `SELECT s.id, s.category_id, s.name, s.level, s.position,
+            COUNT(cis.item_id)::int AS evidence_count
+     FROM cv_skills s
+     LEFT JOIN cv_item_skills cis ON cis.skill_id = s.id
+     GROUP BY s.id
+     ORDER BY s.position ASC, s.id ASC`
   );
 
   return (
@@ -74,7 +80,7 @@ async function SkillsContent() {
             <ul className="mt-2 space-y-1 text-sm text-neutral-300">
               {skills.filter((s) => s.category_id === cat.id).map((s) => (
                 <li key={s.id} className="flex items-center justify-between">
-                  <span>{s.name}{s.level ? ` — ${s.level}` : ""}</span>
+                  <span>{s.name}{s.level ? ` — ${s.level}` : ""}{s.evidence_count === 0 ? " ⚠ no evidence" : ""}</span>
                   <form action={async () => { "use server"; await deleteSkill(s.id); }}>
                     <button type="submit" className="text-xs text-red-400 hover:text-red-300">Delete</button>
                   </form>
@@ -89,7 +95,7 @@ async function SkillsContent() {
             <ul className="mt-2 space-y-1 text-sm text-neutral-300">
               {skills.filter((s) => s.category_id === null).map((s) => (
                 <li key={s.id} className="flex items-center justify-between">
-                  <span>{s.name}{s.level ? ` — ${s.level}` : ""}</span>
+                  <span>{s.name}{s.level ? ` — ${s.level}` : ""}{s.evidence_count === 0 ? " ⚠ no evidence" : ""}</span>
                   <form action={async () => { "use server"; await deleteSkill(s.id); }}>
                     <button type="submit" className="text-xs text-red-400 hover:text-red-300">Delete</button>
                   </form>
