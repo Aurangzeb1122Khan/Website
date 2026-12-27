@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ContactMessage {
+  id          BigInt   @id @default(autoincrement())
+  name        String
+  email       String
+  subject     String
+  message     String
+  ipHash      String   @map("ip_hash") @db.Char(64)
+  isRead      Boolean  @default(false) @map("is_read")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  emailFailed Boolean  @default(false) @map("email_failed")
+
+  @@index([createdAt(sort: Desc)], map: "idx_contact_messages_created_at")
+  @@index([email, createdAt], map: "idx_contact_messages_email_hour")
+  @@index([ipHash, createdAt], map: "idx_contact_messages_ip_hour")
+  @@map("contact_messages")
+}
+
+model NexusProject {
+  id             BigInt   @id @default(autoincrement())
+  title          String   @db.VarChar(160)
+  description    String
+  status         String   @default("In Development") @db.VarChar(20)
+  category       String   @default("") @db.VarChar(60)
+  highlights     String?
+  screenshotPath String?  @map("screenshot_path")
+  sortOrder      Int      @default(0) @map("sort_order")
+  featured       Boolean  @default(false)
+  isPublic       Boolean  @default(true) @map("is_public")
+  githubUrl      String?  @map("github_url")
+  liveUrl        String?  @map("live_url")
+  techStack      String[] @default([]) @map("tech_stack")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("nexus_projects")
+}
+
+model AdminUser {
+  id           BigInt     @id @default(autoincrement())
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  role         String     @default("admin")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  blogPosts    BlogPost[]
+  sessions     Session[]
+
+  @@map("admin_users")
+}
+
+model Session {
+  id        String    @id
+  userId    BigInt    @map("user_id")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([expiresAt], map: "idx_sessions_expires_at")
+  @@index([userId], map: "idx_sessions_user_id")
+  @@map("sessions")
+}
+
+model LoginAttempt {
+  id          BigInt   @id @default(autoincrement())
+  keyHash     String   @unique(map: "uq_login_attempts_key_hash") @map("key_hash")
+  failedCount Int      @default(0) @map("failed_count")
+  blocked     Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([keyHash, createdAt], map: "idx_login_attempts_key_hash_created_at")
+  @@map("login_attempts")
+}
+
+model BlogPost {
+  id          BigInt             @id @default(autoincrement())
+  title       String             @db.VarChar(255)
+  slug        String             @unique @db.VarChar(255)
+  content     String
+  publishedAt DateTime?          @map("published_at") @db.Timestamptz(6)
+  authorId    BigInt?            @map("author_id")
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  categories  BlogPostCategory[]
+  author      AdminUser?         @relation(fields: [authorId], references: [id], onUpdate: NoAction)
+
+  @@map("blog_posts")
+}
+
+model BlogCategory {
+  id        BigInt             @id @default(autoincrement())
+  name      String             @db.VarChar(120)
+  slug      String             @unique @db.VarChar(120)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  posts     BlogPostCategory[]
+
+  @@index([slug], map: "idx_blog_categories_slug")
+  @@map("blog_categories")
+}
+
+model BlogPostCategory {
+  postId     BigInt       @map("post_id")
+  categoryId BigInt       @map("category_id")
+  category   BlogCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  post       BlogPost     @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([postId, categoryId])
+  @@index([categoryId], map: "idx_blog_post_categories_category_id")
+  @@map("blog_post_categories")
+}
+
+model CvSkillCategory {
+  id        BigInt    @id @default(autoincrement())
+  name      String    @unique @db.VarChar(120)
+  position  Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  skills    CvSkill[]
+
+  @@map("cv_skill_categories")
+}
+
+model CvSkill {
+  id           BigInt           @id @default(autoincrement())
+  categoryId   BigInt?          @map("category_id")
+  name         String           @db.VarChar(120)
+  level        String?          @db.VarChar(40)
+  otherNames   String[]         @default([]) @map("other_names")
+  position     Int              @default(0)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @default(now()) @map("updated_at") @db.Timestamptz(6)
+  cvItemSkills CvItemSkill[]
+  category     CvSkillCategory? @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
+
+  @@index([categoryId, position], map: "idx_cv_skills_category")
+  @@map("cv_skills")
+}
+
+model CvMedia {
+  id           BigInt   @id @default(autoincrement())
+  storageKey   String   @unique @map("storage_key")
+  originalName String   @map("original_name")
+  contentType  String   @map("content_type") @db.VarChar(80)
+  sizeBytes    Int      @map("size_bytes")
+  isReady      Boolean  @default(false) @map("is_ready")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("cv_media")
+}
+
+model CvItem {
+  id           BigInt        @id @default(autoincrement())
+  section      String        @db.VarChar(40)
+  status       String        @default("draft") @db.VarChar(20)
+  position     Int           @default(0)
+  version      Int           @default(1)
+  title        String        @db.VarChar(255)
+  body         Json          @default("{}")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  cvItemSkills CvItemSkill[]
+
+  @@index([section, status, position], map: "idx_cv_items_section_status_position")
+  @@map("cv_items")
+}
+
+model CvItemSkill {
+  itemId  BigInt  @map("item_id")
+  skillId BigInt  @map("skill_id")
+  item    CvItem  @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  skill   CvSkill @relation(fields: [skillId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([itemId, skillId])
+  @@map("cv_item_skills")
+}
+
+model PrivateLink {
+  token        String    @id @db.VarChar(36)
+  data         Json
+  expiresAt    DateTime? @map("expires_at") @db.Timestamp(6)
+  createdAt    DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  revoked      Boolean   @default(false)
+  openCount    Int       @default(0) @map("open_count")
+  lastViewedAt DateTime? @map("last_viewed_at") @db.Timestamp(6)
+
+  @@index([expiresAt], map: "idx_private_links_expires_at")
+  @@index([openCount], map: "idx_private_links_open_count")
+  @@map("private_links")
+}
+
+model Semester {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  gpa       Decimal? @db.Decimal(3, 2)
+  status    String   @default("completed")
+  sortOrder Int      @default(0) @map("sort_order")
+  isPublic  Boolean  @default(true) @map("is_public")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  courses   Course[]
+
+  @@map("semesters")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model Course {
+  id         Int      @id @default(autoincrement())
+  semesterId Int      @map("semester_id")
+  code       String?
+  name       String
+  credits    Int?
+  grade      String?
+  status     String   @default("completed")
+  sortOrder  Int      @default(0) @map("sort_order")
+  isPublic   Boolean  @default(true) @map("is_public")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  semester   Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([semesterId], map: "idx_courses_semester_id")
+  @@map("courses")
+}
