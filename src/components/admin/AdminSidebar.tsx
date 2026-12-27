@@ -53,7 +53,7 @@ function NavLinks({
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
-                  className={`group relative flex items-center gap-3 rounded-lg border-l-2 px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500/60 ${
+                  className={`group relative flex items-center gap-3 rounded-lg border-l-2 px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
                     active
                       ? "border-emerald-400 bg-emerald-500/10 text-emerald-200"
                       : "border-transparent text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-100"
@@ -77,7 +77,7 @@ function NavLinks({
             <Link
               href="/"
               onClick={onNavigate}
-              className="group flex items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-zinc-900/60 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500/60"
+              className="group flex items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-zinc-900/60 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
             >
               <ArrowUpRight className="h-4 w-4 shrink-0" />
               <span className="font-medium">View site</span>
@@ -94,7 +94,7 @@ function SignOut() {
     <form action={logout}>
       <button
         type="submit"
-        className="flex w-full items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500/60"
+        className="flex w-full items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
       >
         <LogOut className="h-4 w-4 shrink-0" />
         <span className="font-medium">Sign out</span>
@@ -141,7 +141,7 @@ export default function AdminSidebar() {
             aria-controls="admin-mobile-menu"
             aria-label={mobileOpen ? "Close admin menu" : "Open admin menu"}
             onClick={() => setMobileOpen((open) => !open)}
-            className="rounded-lg border border-zinc-800 px-3 py-1.5 text-sm text-zinc-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500/60"
+            className="rounded-lg border border-zinc-800 px-3 py-1.5 text-sm text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
           >
             {mobileOpen ? "Close" : "Menu"}
           </button>

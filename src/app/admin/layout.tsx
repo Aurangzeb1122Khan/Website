@@ -12,7 +12,7 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
   return (
     <div className="dark min-h-screen" style={{ background: "var(--background)", color: "var(--foreground)" }}>
       <AdminSidebar />
-      <div className="min-h-screen pt-14 md:pl-64 md:pt-0">{children}</div>
+      <div id="main-content" className="min-h-screen pt-14 md:pl-64 md:pt-0">{children}</div>
     </div>
   );
 }

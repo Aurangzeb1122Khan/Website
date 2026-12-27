@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default async function CvPage() {
   const cv = await getPublicCv();
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="text-3xl font-bold">{cv.profile.name}</h1>
       <p className="text-lg text-neutral-400">{cv.profile.headline}</p>
       {cv.profile.location && <p className="text-sm text-neutral-500">{cv.profile.location}</p>}
