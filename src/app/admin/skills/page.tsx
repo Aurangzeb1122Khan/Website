@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { pool } from "@/lib/postgres";
-import { createSkillCategory, createSkill } from "@/app/actions/cv-skills";
+import { createSkillCategory, createSkill, deleteSkill, deleteSkillCategory } from "@/app/actions/cv-skills";
 
 export const metadata: Metadata = {
   title: "Skills | NEXUS Admin",
@@ -65,10 +65,20 @@ async function SkillsContent() {
         <h2 className="text-base font-semibold text-neutral-100">Categories &amp; skills ({categories.length} / {skills.length})</h2>
         {categories.map((cat) => (
           <div key={cat.id} className="rounded border border-neutral-800 bg-neutral-900/60 p-4">
-            <h3 className="font-medium text-neutral-100">{cat.name}</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-medium text-neutral-100">{cat.name}</h3>
+              <form action={async () => { "use server"; await deleteSkillCategory(cat.id); }}>
+                <button type="submit" className="text-xs text-red-400 hover:text-red-300">Delete category</button>
+              </form>
+            </div>
             <ul className="mt-2 space-y-1 text-sm text-neutral-300">
               {skills.filter((s) => s.category_id === cat.id).map((s) => (
-                <li key={s.id}>{s.name}{s.level ? ` — ${s.level}` : ""}</li>
+                <li key={s.id} className="flex items-center justify-between">
+                  <span>{s.name}{s.level ? ` — ${s.level}` : ""}</span>
+                  <form action={async () => { "use server"; await deleteSkill(s.id); }}>
+                    <button type="submit" className="text-xs text-red-400 hover:text-red-300">Delete</button>
+                  </form>
+                </li>
               ))}
             </ul>
           </div>
@@ -78,7 +88,12 @@ async function SkillsContent() {
             <h3 className="font-medium text-neutral-100">Uncategorized</h3>
             <ul className="mt-2 space-y-1 text-sm text-neutral-300">
               {skills.filter((s) => s.category_id === null).map((s) => (
-                <li key={s.id}>{s.name}{s.level ? ` — ${s.level}` : ""}</li>
+                <li key={s.id} className="flex items-center justify-between">
+                  <span>{s.name}{s.level ? ` — ${s.level}` : ""}</span>
+                  <form action={async () => { "use server"; await deleteSkill(s.id); }}>
+                    <button type="submit" className="text-xs text-red-400 hover:text-red-300">Delete</button>
+                  </form>
+                </li>
               ))}
             </ul>
           </div>

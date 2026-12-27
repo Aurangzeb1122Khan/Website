@@ -9,6 +9,8 @@ const SAVE_FAILED = "The change could not be saved. Please try again.";
 
 function revalidate() {
   revalidatePath("/admin/skills");
+  revalidatePath("/");
+  revalidatePath("/cv");
 }
 
 export async function createSkillCategory(
@@ -56,4 +58,35 @@ export async function createSkill(
   }
   revalidate();
   return { error: null, success: "Skill added." };
+}
+
+export async function deleteSkill(skillId: string | number): Promise<CvSkillActionState> {
+  await requireAdmin();
+  const id = Number(skillId);
+  if (!Number.isSafeInteger(id) || id <= 0) return { error: "Invalid skill ID.", success: null };
+  try {
+    const { rowCount } = await pool.query(`DELETE FROM cv_skills WHERE id=$1`, [id]);
+    if (rowCount !== 1) return { error: SAVE_FAILED, success: null };
+  } catch (err) {
+    console.error("[deleteSkill] failed:", err);
+    return { error: SAVE_FAILED, success: null };
+  }
+  revalidate();
+  return { error: null, success: "Skill deleted." };
+}
+
+export async function deleteSkillCategory(categoryId: string | number): Promise<CvSkillActionState> {
+  await requireAdmin();
+  const id = Number(categoryId);
+  if (!Number.isSafeInteger(id) || id <= 0) return { error: "Invalid category ID.", success: null };
+  try {
+    await pool.query(`UPDATE cv_skills SET category_id=NULL WHERE category_id=$1`, [id]);
+    const { rowCount } = await pool.query(`DELETE FROM cv_skill_categories WHERE id=$1`, [id]);
+    if (rowCount !== 1) return { error: SAVE_FAILED, success: null };
+  } catch (err) {
+    console.error("[deleteSkillCategory] failed:", err);
+    return { error: SAVE_FAILED, success: null };
+  }
+  revalidate();
+  return { error: null, success: "Category deleted." };
 }

@@ -2,16 +2,9 @@
 
 import { useState } from "react";
 import { m } from "motion/react";
-import { semesters } from "@/data/academic";
+import { semesters as fallbackSemesters } from "@/data/academic";
+import type { Semester } from "@/data/academic";
 import Reveal from "@/components/motion/Reveal";
-
-const completed = semesters.filter((s) => s.status === "completed");
-const latest = completed[completed.length - 1] ?? semesters[0];
-const best =
-  completed.length > 0
-    ? completed.reduce((a, b) => ((b.gpa ?? 0) > (a.gpa ?? 0) ? b : a))
-    : latest;
-const courseCount = completed.reduce((total, s) => total + s.courses.length, 0);
 
 const PLOT = 220; // height in px of a 4.00 GPA
 const DEPTH = 14; // depth of the 3D bars
@@ -25,7 +18,15 @@ function gradeStyle(grade: string) {
   return "bg-[var(--bg-surface)] text-[var(--text-muted)]";
 }
 
-export default function AcademicRecord() {
+export default function AcademicRecord({ semesters: propSemesters }: { semesters?: Semester[] }) {
+  const semesters = propSemesters && propSemesters.length ? propSemesters : fallbackSemesters;
+  const completed = semesters.filter((s) => s.status === "completed");
+  const latest = completed[completed.length - 1] ?? semesters[0];
+  const best =
+    completed.length > 0
+      ? completed.reduce((a, b) => ((b.gpa ?? 0) > (a.gpa ?? 0) ? b : a))
+      : latest;
+  const courseCount = completed.reduce((total, s) => total + s.courses.length, 0);
   const [selected, setSelected] = useState(latest?.name ?? "");
   const active = semesters.find((s) => s.name === selected) ?? latest;
 

@@ -96,6 +96,14 @@ function MessagesListContent({ messages }: { messages: ContactMessage[] }) {
                   </button>
                 </form>
               ) : null}
+              <form action={async () => { "use server"; await deleteMessage(item.id); }}>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-red-500/15 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/25"
+                >
+                  Delete
+                </button>
+              </form>
             </div>
 
             <p className="mt-3 whitespace-pre-line text-sm text-neutral-300">

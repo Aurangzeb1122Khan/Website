@@ -1,4 +1,5 @@
 import { getPublicCv } from "@/lib/public-cv";
+import { getAcademic } from "@/lib/academic";
 import Navbar from "@/components/public/Navbar";
 import Hero from "@/components/public/Hero";
 import About from "@/components/public/About";
@@ -13,6 +14,7 @@ import Footer from "@/components/public/Footer";
 
 export default async function Home() {
   const cv = await getPublicCv();
+  const { semesters, coursework } = await getAcademic();
   return (
     <div className="site-shell">
       <Navbar />
@@ -22,8 +24,8 @@ export default async function Home() {
         <About />
         <Expertise />
         <Achievements />
-        <AcademicRecord />
-        <Coursework />
+        <AcademicRecord semesters={semesters} />
+        <Coursework coursework={coursework} />
         <Education />
         <Projects cv={cv} />
         <Contact />

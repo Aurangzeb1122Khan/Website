@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { coursework } from "@/data/academic";
+import { coursework as fallbackCoursework } from "@/data/academic";
+import type { Course } from "@/data/academic";
 import Reveal from "@/components/motion/Reveal";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import HoverLift from "@/components/motion/HoverLift";
@@ -14,32 +15,30 @@ const PREFERRED_CATEGORIES = [
   "Theory",
 ];
 
-function buildCategoryOptions() {
-  const counts = new Map<string, number>();
-  for (const course of coursework) {
-    if (!course.category) continue;
-    counts.set(course.category, (counts.get(course.category) ?? 0) + 1);
-  }
-
-  const ordered = [
-    ...PREFERRED_CATEGORIES.filter((cat) => counts.has(cat)),
-    ...Array.from(counts.keys()).filter((cat) => !PREFERRED_CATEGORIES.includes(cat)),
-  ];
-
-  return [
-    { label: "All", count: coursework.length },
-    ...ordered.map((label) => ({ label, count: counts.get(label) ?? 0 })),
-  ];
-}
-
-export default function Coursework() {
+export default function Coursework({ coursework: propCoursework }: { coursework?: Course[] }) {
+  const coursework = propCoursework && propCoursework.length ? propCoursework : fallbackCoursework;
   const [selected, setSelected] = useState("All");
-  const categoryOptions = useMemo(() => buildCategoryOptions(), []);
+
+  const categoryOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const course of coursework) {
+      if (!course.category) continue;
+      counts.set(course.category, (counts.get(course.category) ?? 0) + 1);
+    }
+    const ordered = [
+      ...PREFERRED_CATEGORIES.filter((cat) => counts.has(cat)),
+      ...Array.from(counts.keys()).filter((cat) => !PREFERRED_CATEGORIES.includes(cat)),
+    ];
+    return [
+      { label: "All", count: coursework.length },
+      ...ordered.map((label) => ({ label, count: counts.get(label) ?? 0 })),
+    ];
+  }, [coursework]);
 
   const filteredCourses = useMemo(() => {
     if (selected === "All") return coursework;
     return coursework.filter((course) => course.category === selected);
-  }, [selected]);
+  }, [selected, coursework]);
 
   return (
     <section id="coursework" className="px-6 py-20">
