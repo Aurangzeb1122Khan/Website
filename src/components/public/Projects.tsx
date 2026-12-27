@@ -37,7 +37,48 @@ function ProjectsFallback() {
   );
 }
 
-async function ProjectList() {
+async function ProjectList({ cv }: { cv?: PublicCv }) {
+  if (cv) {
+    const visibleProjects = cv.projects;
+    if (visibleProjects.length === 0) {
+      return (
+        <p className="site-muted mt-8 text-sm">
+          No projects have been published yet.
+        </p>
+      );
+    }
+    // Fall through to render below by mapping cv projects; reuse existing markup via a shared path is complex,
+    // so render a minimal list here and keep legacy fetch path for the no-cv case.
+    return (
+      <Stagger className="mt-8 grid gap-6 md:grid-cols-2">
+        {visibleProjects.map((project) => (
+          <StaggerItem key={project.id} className="h-full">
+            <HoverLift className="h-full">
+              <Tilt3D className="h-full">
+                <article className="site-card flex h-full flex-col justify-between overflow-hidden rounded-xl p-6 transition-colors hover:border-blue-500">
+                  <div>
+                    <h3 className="mt-4 text-2xl font-bold">{project.title}</h3>
+                    {project.description && (
+                      <p className="site-muted mt-3 leading-7">{project.description}</p>
+                    )}
+                    {project.tech.length > 0 && (
+                      <ul className="mt-6 flex flex-wrap gap-2" aria-label="Technologies used">
+                        {project.tech.map((tech) => (
+                          <li key={tech} className="rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                            {tech}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </article>
+              </Tilt3D>
+            </HoverLift>
+          </StaggerItem>
+        ))}
+      </Stagger>
+    );
+  }
   // Fetch at request time only (not while Next builds the static shell).
   await connection();
 
@@ -164,7 +205,9 @@ async function ProjectList() {
   );
 }
 
-export default function Projects() {
+import type { PublicCv } from "@/lib/cv-types";
+
+export default function Projects({ cv }: { cv?: PublicCv }) {
   return (
     <section id="projects" className="px-6 py-20">
       <div className="mx-auto max-w-6xl">
@@ -177,7 +220,7 @@ export default function Projects() {
         </Reveal>
 
         <Suspense fallback={<ProjectsFallback />}>
-          <ProjectList />
+          <ProjectList cv={cv} />
         </Suspense>
       </div>
     </section>

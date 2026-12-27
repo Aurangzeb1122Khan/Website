@@ -76,10 +76,11 @@ export async function submitContact(
   }
 
   // Insert the contact message.
+  let messageId: number | null = null;
   try {
     const { rows } = await pool.query<{ id: number }>(
-      `INSERT INTO contact_messages (name, email, subject, message, ip_hash, is_read, created_at)
-       VALUES ($1, $2, $3, $4, $5, FALSE, NOW())
+      `INSERT INTO contact_messages (name, email, subject, message, ip_hash, is_read, email_failed, created_at)
+       VALUES ($1, $2, $3, $4, $5, FALSE, FALSE, NOW())
        RETURNING id`,
       [
         values.name.trim(),
@@ -98,6 +99,7 @@ export async function submitContact(
         errors: {},
       };
     }
+    messageId = rows[0].id;
   } catch (err) {
     console.error("[submitContact] insert failed:", err);
     return {
@@ -105,6 +107,31 @@ export async function submitContact(
       message: FAILURE_MESSAGE,
       errors: {},
     };
+  }
+
+  // Best-effort email notification. DB insert is authoritative; email failure
+  // is recorded but does not fail the submission. Visitor email goes in
+  // Reply-To only — never in From or body beyond what they typed.
+  try {
+    const { sendContactEmail } = await import("@/lib/email");
+    await sendContactEmail({
+      name: values.name.trim(),
+      email: values.email.trim(),
+      subject: values.subject.trim(),
+      message: values.message.trim(),
+    });
+  } catch (err) {
+    console.error("[submitContact] email failed:", err);
+    if (messageId !== null) {
+      try {
+        await pool.query(
+          `UPDATE contact_messages SET email_failed = TRUE WHERE id = $1`,
+          [messageId]
+        );
+      } catch (updateErr) {
+        console.error("[submitContact] failed to mark email_failed:", updateErr);
+      }
+    }
   }
 
   return { status: "success", message: SUCCESS_MESSAGE, errors: {} };

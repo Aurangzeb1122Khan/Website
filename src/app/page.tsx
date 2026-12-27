@@ -1,3 +1,4 @@
+import { getPublicCv } from "@/lib/public-cv";
 import Navbar from "@/components/public/Navbar";
 import Hero from "@/components/public/Hero";
 import About from "@/components/public/About";
@@ -10,7 +11,8 @@ import Projects from "@/components/public/Projects";
 import Contact from "@/components/public/Contact";
 import Footer from "@/components/public/Footer";
 
-export default function Home() {
+export default async function Home() {
+  const cv = await getPublicCv();
   return (
     <div className="site-shell">
       <Navbar />
@@ -23,7 +25,7 @@ export default function Home() {
         <AcademicRecord />
         <Coursework />
         <Education />
-        <Projects />
+        <Projects cv={cv} />
         <Contact />
       </main>
 

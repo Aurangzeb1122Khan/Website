@@ -3,19 +3,7 @@ import { Inter, Sora } from "next/font/google";
 import ThemeProvider from "@/components/providers/ThemeProvider";
 import MotionProvider from "@/components/motion/MotionProvider";
 import ScrollProgress from "@/components/motion/ScrollProgress";
-import { site } from "@/config/site";
 import "./globals.css";
-
-function jsonLdPerson(): string {
-  const person = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: "Aurang Zeb",
-    url: siteOrigin(),
-    sameAs: [site.linkedIn, site.github],
-  };
-  return JSON.stringify(person).replace(/</g, "\\u003c");
-}
 
 const sora = Sora({
   variable: "--font-sora",
@@ -34,7 +22,6 @@ function siteOrigin(): string {
   const fallback = "http://localhost:3000";
   if (!raw) {
     if (process.env.NODE_ENV === "production") {
-      // TODO(me): set the final production domain in NEXT_PUBLIC_SITE_URL
       throw new Error(
         "Missing environment variable NEXT_PUBLIC_SITE_URL. Add it to .env.local and restart the dev server."
       );
@@ -45,7 +32,6 @@ function siteOrigin(): string {
     new URL(raw);
   } catch {
     if (process.env.NODE_ENV === "production") {
-      // TODO(me): set the final production domain in NEXT_PUBLIC_SITE_URL
       throw new Error(
         `Invalid environment variable NEXT_PUBLIC_SITE_URL: "${raw}" is not a valid URL.`
       );
@@ -115,10 +101,6 @@ export default function RootLayout({
         <ThemeProvider>
           <MotionProvider>{children}</MotionProvider>
         </ThemeProvider>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLdPerson() }}
-        />
       </body>
     </html>
   );

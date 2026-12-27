@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { pool } from "@/lib/postgres";
-import { markMessageAsRead } from "@/app/actions/messages";
+import { markMessageAsRead, deleteMessage } from "@/app/actions/messages";
 import RefreshButton from "@/components/admin/RefreshButton";
 
 export const metadata: Metadata = {

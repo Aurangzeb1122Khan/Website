@@ -53,9 +53,9 @@ async function getDashboardCounts(): Promise<DashboardCounts> {
     totalMessages,
     unreadMessages,
   ] = await Promise.all([
-    countTable("nexus_projects"),
-    countTable("nexus_projects", "is_public = true"),
-    countTable("nexus_projects", "is_public = false"),
+    countTable("cv_items", "section = 'projects'"),
+    countTable("cv_items", "section = 'projects' AND status = 'published'"),
+    countTable("cv_items", "section = 'projects' AND status = 'draft'"),
     countTable("contact_messages"),
     countTable("contact_messages", "is_read = false"),
   ]);
