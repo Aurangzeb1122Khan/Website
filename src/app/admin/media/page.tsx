@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { pool } from "@/lib/postgres";
 import { createMedia } from "@/app/actions/cv-media";
+import { DeleteMediaButton } from "@/components/admin/DeleteMediaButton";
 
 export const metadata: Metadata = {
   title: "Media | NEXUS Admin",
@@ -65,6 +66,9 @@ async function MediaContent() {
                   {r.content_type} · {r.size_bytes} bytes · {r.is_ready ? "ready" : "pending"}
                 </span>
                 <div className="mt-1 text-xs text-neutral-500">{r.storage_key}</div>
+                <div className="mt-2">
+                  <DeleteMediaButton mediaId={r.id} />
+                </div>
               </li>
             ))}
           </ul>
