@@ -1,5 +1,4 @@
 import ContactForm from "@/components/portal/ContactForm";
-import CopyEmailButton from "@/components/public/CopyEmailButton";
 import Reveal from "@/components/motion/Reveal";
 import { site } from "@/config/site";
 
@@ -8,7 +7,6 @@ export default function Contact() {
   const gmailHref = email
     ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`
     : null;
-  const mailHref = email ? `mailto:${email}` : null;
 
   return (
     <section id="contact" className="px-6 py-20">
@@ -70,18 +68,6 @@ export default function Contact() {
               GitHub
             </a>
           </div>
-          {email && mailHref && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-              <a
-                href={mailHref}
-                title="Open in default mail app"
-                className="site-muted font-medium underline-offset-4 transition-colors hover:text-blue-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:text-blue-400"
-              >
-                {email}
-              </a>
-              <CopyEmailButton email={email} />
-            </div>
-          )}
         </Reveal>
 
         <Reveal delay={0.2}>
