@@ -63,6 +63,7 @@ export default function About() {
                   src="/images/aurangzeb.jpeg"
                   alt="Aurang Zeb portrait"
                   fill
+                  priority
                   sizes="(max-width: 1024px) 100vw, 384px"
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />

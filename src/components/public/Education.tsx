@@ -143,6 +143,7 @@ export default function Education() {
                           src={place.photo}
                           alt={`${name} campus`}
                           fill
+                          priority={place.photo === "/images/punjab-college-campus.png"}
                           sizes="(min-width: 1024px) 224px, 100vw"
                           className="object-cover"
                         />
