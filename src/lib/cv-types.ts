@@ -25,9 +25,19 @@ export type PublicProject = {
   screenshotPath?: string;
 };
 
+export type PublicSkill = {
+  id: number;
+  name: string;
+  level?: string;
+  categoryId?: number;
+  categoryName?: string;
+  evidenceItemIds: number[];
+};
+
 export type PublicCv = {
   profile: PublicProfile;
   projects: PublicProject[];
+  skills: PublicSkill[];
   // Other sections populated by later steps; kept optional for incremental wiring.
   sections: string[];
 };

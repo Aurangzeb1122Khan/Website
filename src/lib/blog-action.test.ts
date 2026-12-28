@@ -14,14 +14,15 @@ vi.mock("@/lib/request-fingerprint");
 vi.mock("@/lib/auth");
 vi.mock("@/lib/blog-validation");
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/rate-limit", () => ({
+  checkAndIncrement: vi.fn().mockResolvedValue({ allowed: true, remaining: 10, blocked: false }),
+}));
 
 const validFields: BlogFields = {
   title: "Hello",
   slug: "hello",
   content: "body",
 };
-
-type QueryResult = { rows: Record<string, unknown>[] };
 
 let clientQuery: ReturnType<typeof vi.fn>;
 
@@ -35,7 +36,6 @@ beforeEach(() => {
   vi.mocked(pool.query).mockResolvedValue({ rows: [] } as never);
   vi.mocked(readCategoryIdsFromForm).mockReturnValue([]);
   clientQuery = vi.fn().mockResolvedValue({ rows: [{ id: 1 }] });
-  vi.mocked(pool.query).mockResolvedValueOnce({ rows: [{ id: 1 }] } as never);
   const client = {
     query: clientQuery,
     release: vi.fn(),
@@ -82,7 +82,7 @@ describe("updatePost", () => {
   it("returns zero rows error", async () => {
     const fd = new FormData();
     fd.set("id", "5");
-    clientQuery.mockResolvedValueOnce({ rows: [] });
+    clientQuery.mockResolvedValue({ rows: [] });
     const result = await updatePost({ error: null, success: null } as BlogActionState, fd);
     expect(result).toEqual({ error: "The change could not be saved. Please try again.", success: null });
   });

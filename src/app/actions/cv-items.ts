@@ -330,18 +330,56 @@ export async function seedAcademicData(): Promise<CvItemActionState> {
 
 export async function reorderCvItems(section: string, ids: number[]): Promise<CvItemActionState> {
   await requireAdmin();
-  if (!section || !Array.isArray(ids) || ids.length === 0) {
+  const trimmedSection = typeof section === "string" ? section.trim() : "";
+  if (!trimmedSection || !Array.isArray(ids) || ids.length === 0) {
     return { error: "Invalid reorder request.", success: null };
   }
+  // Validate ids: positive safe integers, no duplicates.
+  const parsed: number[] = [];
+  const seen = new Set<number>();
+  for (const raw of ids) {
+    const id = Number(String(raw ?? "").trim());
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return { error: "Invalid reorder request.", success: null };
+    }
+    if (seen.has(id)) {
+      return { error: "Invalid reorder request.", success: null };
+    }
+    seen.add(id);
+    parsed.push(id);
+  }
+
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    for (let i = 0; i < ids.length; i++) {
-      await client.query(`UPDATE cv_items SET position=$1 WHERE id=$2 AND section=$3`, [i, ids[i], section]);
+    // Fetch the exact set of item ids belonging to this section.
+    const { rows: existing } = await client.query<{ id: number }>(
+      `SELECT id FROM cv_items WHERE section = $1`,
+      [trimmedSection]
+    );
+    const existingIds = new Set(existing.map((r) => Number(r.id)));
+    if (existingIds.size !== parsed.length) {
+      await client.query("ROLLBACK");
+      return { error: "Invalid reorder request.", success: null };
+    }
+    for (const id of parsed) {
+      if (!existingIds.has(id)) {
+        await client.query("ROLLBACK");
+        return { error: "Invalid reorder request.", success: null };
+      }
+    }
+    for (let i = 0; i < parsed.length; i++) {
+      const { rowCount } = await client.query(
+        `UPDATE cv_items SET position=$1, version=version+1, updated_at=NOW() WHERE id=$2 AND section=$3`,
+        [i, parsed[i], trimmedSection]
+      );
+      if (rowCount !== 1) {
+        throw new Error("update_failed");
+      }
     }
     await client.query("COMMIT");
   } catch (err) {
-    await client.query("ROLLBACK");
+    try { await client.query("ROLLBACK"); } catch {}
     console.error("[reorderCvItems] failed:", err);
     return { error: SAVE_FAILED, success: null };
   } finally {

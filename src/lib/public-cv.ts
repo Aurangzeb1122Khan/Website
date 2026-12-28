@@ -4,9 +4,10 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { pool } from "./postgres";
-import type { PublicCv, PublicProfile, PublicProject } from "./cv-types";
+import type { PublicCv, PublicProfile, PublicProject, PublicSkill } from "./cv-types";
 
 type CvRow = {
+  id: number;
   section: string;
   status: string;
   position: number;
@@ -19,11 +20,36 @@ export async function getPublicCv(): Promise<PublicCv> {
   cacheLife("hours");
   cacheTag("public-cv");
   const { rows } = await pool.query<CvRow>(
-    `SELECT section, status, position, title, body
+    `SELECT id, section, status, position, title, body
      FROM cv_items
      WHERE status = 'published'
      ORDER BY section ASC, position ASC, id ASC`
   );
+
+  const { rows: skillRows } = await pool.query<{
+    id: string;
+    name: string;
+    level: string | null;
+    category_id: string | null;
+    category_name: string | null;
+  }>(
+    `SELECT s.id, s.name, s.level, s.category_id, c.name AS category_name
+     FROM cv_skills s
+     LEFT JOIN cv_skill_categories c ON c.id = s.category_id
+     ORDER BY s.position ASC, s.id ASC`
+  );
+
+  const { rows: evidenceRows } = await pool.query<{ item_id: string; skill_id: string }>(
+    `SELECT item_id, skill_id FROM cv_item_skills`
+  );
+  const evidenceBySkill = new Map<string, number[]>();
+  const publishedItemIds = new Set(rows.map((r) => String(r.id)));
+  for (const e of evidenceRows) {
+    if (!publishedItemIds.has(e.item_id)) continue;
+    const arr = evidenceBySkill.get(e.skill_id) ?? [];
+    arr.push(Number(e.item_id));
+    evidenceBySkill.set(e.skill_id, arr);
+  }
 
   const profileRow = rows.find((r) => r.section === "profile");
   const profile: PublicProfile = profileRow
@@ -63,5 +89,14 @@ export async function getPublicCv(): Promise<PublicCv> {
 
   const sections = Array.from(new Set(rows.map((r) => r.section)));
 
-  return { profile, projects, sections };
+  const skills: PublicSkill[] = skillRows.map((s) => ({
+    id: Number(s.id),
+    name: s.name,
+    level: s.level ?? undefined,
+    categoryId: s.category_id ? Number(s.category_id) : undefined,
+    categoryName: s.category_name ?? undefined,
+    evidenceItemIds: evidenceBySkill.get(s.id) ?? [],
+  }));
+
+  return { profile, projects, skills, sections };
 }
